@@ -1,10 +1,4 @@
 (fp_lib_table
-	(version 7)
-	(lib
-		(name "edu_sbc")
-		(type "KiCad")
-		(uri "${KIPRJMOD}/edu_sbc.pretty")
-		(options "")
-		(descr "EduSBC Project Local Custom Footprints")
-	)
+  (version 7)
+  (lib (name "edu_sbc")(type "KiCad")(uri "${KIPRJMOD}/edu_sbc.pretty")(options "")(descr ""))
 )

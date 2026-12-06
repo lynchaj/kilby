@@ -1,7 +1,10 @@
 # Educational Single Board Computer (EduSBC) — Project Decisions & Specifications Record
 
 > **Overview & Quick Specs:** See [`README.md`](README.md) for project background, hardware summary, and repository layout.  
-> **Last Updated:** 2026-11-22  
+> **Revision:** 1.7  
+> **Last Updated:** 2026-12-02  
+> **License:** BSD 3-Clause License (`Copyright (c) 2026, lynchaj`) — see [`LICENSE`](LICENSE)  
+> **Repository:** https://github.com/lynchaj/edu_sbc  
 > **Target CAD Tool:** KiCad 9 on Debian Linux 13 (amd64)  
 > **Autorouter:** FreeRouting 2.5.0 (Specctra DSN / SES workflow)  
 > **PCB Fabricator:** JLCPCB Standard 2-Layer Process  
@@ -11,6 +14,7 @@
 ---
 
 ## 1. Project Constraints & Governance Policies
+- **Open-Source License:** Released under the **BSD 3-Clause License** (`Copyright (c) 2026, lynchaj`; see `LICENSE`).
 - **Measurement Standard:** **100% Metric (SI)**. All PCB dimensions, trace widths, clearances, component pitches, drill sizes, keep-outs, and grid coordinates are strictly specified in millimeters (mm) or micrometers (µm).
 - **File & Data Retention Policy:** All project files, schematics, PCB layouts, libraries, documentation, and downloaded datasheets must strictly reside locally on the user's PC in `/home/lynchaj/Documents/edu_sbc`.
 
@@ -18,162 +22,257 @@
 
 ## 2. System Architecture & Hardware Specifications
 
-### 2.0 Hierarchical Schematic Organization
-The KiCad 9 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **6 subsystem sheets** (`01_` through `06_`) plus top-level M3 mounting holes (`H1`–`H4`):
+### 2.0 Hierarchical Schematic Organization (7 Sheets)
+The KiCad 9 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **7 subsystem sheets** (`01_` through `07_`) plus top-level M3 mounting holes (`H1`–`H4`):
 
 | Sheet Name | Schematic File | UUID | Subsystem Scope |
 | :--- | :--- | :--- | :--- |
-| `01_Power_Clock` | `01_Power_Clock.kicad_sch` | `00000000-0000-0000-0000-000065010000` | Power input, 7805 regulation, reset supervisor/inverter, dual oscillators, clock/power test points |
-| `02_CPU_Z80` | `02_CPU_Z80.kicad_sch` | `00000000-0000-0000-0000-000065020000` | Z80 CPU core, bus pull-up network, address/data/control bus breakouts, bus test points |
-| `03_Address_Decode` | `03_Address_Decode.kicad_sch` | `00000000-0000-0000-0000-000065030000` | Memory and I/O address decoding (`74HCT139` / `74HCT138` gated by `/MREQ`, `/IORQ`, `/M1`) |
-| `04_Memory` | `04_Memory.kicad_sch` | `00000000-0000-0000-0000-000065040000` | 32 KB EEPROM/EPROM (`AT28C256` / 28-pin universal socket with mode/WP jumpers) & 32 KB SRAM (`AS6C62256`) |
-| `05_Serial_UART` | `05_Serial_UART.kicad_sch` | `00000000-0000-0000-0000-000065050000` | `TL16C550CN` UART, `MAX232CPE+` RS-232 transceiver, DB9 (`J3`), TTL/expansion headers, contention isolation, interrupt routing |
-| `06_Parallel_IO` | `06_Parallel_IO.kicad_sch` | `00000000-0000-0000-0000-000065060000` | `CP82C55A-5Z` PPI (`U9`), `C15` decoupling, 26-pin horizontal box header (`J2`), `JP3` (`JP_GPIO_PWR`) power selector |
+| `01_Power_Clock` | `01_Power_Clock.kicad_sch` | `00000000-0000-0000-0000-000065010000` | Power input (`J1`), `SW1` slide switch, `LM7805` + `HS1`, `DS1813-5+` reset supervisor, `74HCT14` (`U3`), 4.0000 MHz & 1.8432 MHz oscillators, `TP1`–`TP6` |
+| `02_CPU_Z80` | `02_CPU_Z80.kicad_sch` | `00000000-0000-0000-0000-000065020000` | `Z84C0004PEG` CPU core (`U4`), SIP-6 10kΩ bus pull-up network (`RN1`, pins 4–5 NC), `~{BUSREQ}` open-collector inverter (`Q1` `2N3904`, `R5`, `R6`, `C25`), `D8`/`R8` (`~{HALT}` 3.0 mm red LED), `A0`–`A15` / `D0`–`D7` bus breakouts, `TP7`–`TP13` |
+| `03_Address_Decode` | `03_Address_Decode.kicad_sch` | `00000000-0000-0000-0000-000065030000` | `74HCT139` (`U5A` memory decode + `U5B` `$08–$0F` I/O sub-decode), `74HCT138` (`U6`, `/G2B = A5 + A6 + A7` diode wired-OR), **`74HCT273` config latch (`U12`, `Q4 = BUSREQ_EXT`)**, **`74HCT32` CS qualifier (`U13`)**, **`74HCT32` I/O gate, latch lock & bus interlock (`U14`)** |
+| `04_Memory` | `04_Memory.kicad_sch` | `00000000-0000-0000-0000-000065040000` | 32 KB `AT28C256` EEPROM / `27C256` EPROM universal socket (`U7` w/ `JP1`, `JP2`) & 32 KB `AS6C62256` SRAM (`U8`) driven by qualified `/ROM_CS` & `/RAM_CS` |
+| `05_Serial_UART` | `05_Serial_UART.kicad_sch` | `00000000-0000-0000-0000-000065050000` | `TL16C550CN` UART (`U10`), `MAX232N` (`U11`), horizontal DE-9 Male (`J3`), horizontal 6-pin TTL (`J4`), `R2`/`R3` contention isolation, `JP4` (`/INT`), `D6` (`~{UART_OUT2}` self-reset diode), `D7`/`R7` (`~{UART_OUT1}` 3.0 mm red status LED) |
+| `06_Parallel_IO` | `06_Parallel_IO.kicad_sch` | `00000000-0000-0000-0000-000065060000` | `CP82C55A-5Z` PPI (`U9`), `C15` decoupling, 26-pin horizontal shrouded box header (`J2`), `JP3` (`JP_GPIO_PWR`) power selector |
+| `07_Expansion_Bus` | `07_Expansion_Bus.kicad_sch` | `00000000-0000-0000-0000-000065070000` | **50-pin (2×25) reverse-safe horizontal hooded expansion connector (`J5`)** with mid-connector symmetric `+5V`/`GND` (`17, 18` ↔ `34, 33`), full Z80 bus, `ROM_DIS`/`RAM_DIS`, `EXT_BUS_GRANT` (Pin 24), `CFG_Q5–Q7`, and `~{EXP_CS0–1}` |
 
-*(External cables and wall adapters such as `Qualtek QAWA-24-12-US01`, `DTECH DT-9008`, and `DTECH DT-5002A` are documented as schematic/PCB notes rather than BOM schematic symbols.)*
+*(External cables and wall adapters such as `Qualtek QAWA-24-12-US01`, `DTECH DT-9008`, and `DTECH DT-5002B` are documented as schematic/PCB notes rather than BOM schematic symbols.)*
 
 ### 2.1 Central Processing Unit (CPU)
-- **Processor:** Z80 CPU (CMOS Z84C00 preferred, 40-pin DIP, socketed, 2.54 mm pin pitch, 15.24 mm row spacing).
+- **Processor:** Z80 CPU (CMOS `Z84C0004PEG` preferred, 40-pin DIP, socketed, 2.54 mm pin pitch, 15.24 mm row spacing).
 - **Architecture:** 8-bit data bus, 16-bit address bus, dedicated I/O address space via `/IORQ`.
-- **Clock:** **4.0000 MHz** canned TTL crystal oscillator (socketed, standard DIP-8 or DIP-14 footprint with 2.54 mm pitch).
+- **Clock:** **4.0000 MHz** canned TTL crystal oscillator (`X1`, socketed DIP-8 footprint, 2.54 mm pitch).
 - **Interrupt & Bus Control Biasing:**
-  - `/NMI`, `/WAIT`, `/BUSREQ`: Permanently pulled HIGH to $+5\text{V}$.
-  - `/INT`: Tied to $+5\text{V}$ pull-up (guaranteeing it is never floating when disconnected).
-  - Scope test points provided for `/WAIT` and `/INT`.
-- **Hardware Interrupt Jumper (`JP_INT` - 2-pin header, 2.54 mm pitch):**
-  - **Jumper Removed (Default for Initial Labs):** Z80 `/INT` is held firmly HIGH (+5V). System operates strictly in polling mode with zero risk of interrupt race conditions.
-  - **Jumper Installed (Advanced Labs):** Connects the active-low inverted UART interrupt line (`/UART_INT`) to Z80 `/INT`, enabling interrupt-driven I/O.
-- **Packaging & Socketing:** 100% Through-Hole DIP; dual-leaf or machined IC sockets for all active components.
+  - `/NMI`, `/WAIT`: Permanently pulled HIGH to `+5V` via `RN1` (10kΩ SIP-6 network; `RN1` Pins 4 and 5 are marked `no_connect`).
+  - `/BUSREQ`: Disconnected from `RN1`; driven by open-collector NPN transistor `Q1` (`2N3904`) with a `1.0 kΩ` pull-up resistor (`R6`) to `+5V` (defaulting HIGH at reset). See Section 2.11 for the external Z80 CPU bus arbitration interlock.
+  - `/INT`: Pulled HIGH to `+5V` via `RN1` (guaranteeing it is never floating when disconnected).
+  - Scope test points provided for `/WAIT` (`TP12`) and `/INT` (`TP13`).
+- **HALT Indicator LED (`U4` Pin 18, `~{HALT}` + `D8` + `R8`):** Active-low `~{HALT}` drives a 3.0 mm red diffused LED (`D8`) through a `1.0 kΩ` current-limiting resistor (`R8`) to `+5V` (`+5V` $\to$ `R8` $\to$ `D8` anode, `D8` cathode $\to$ `~{HALT}`). During normal execution `~{HALT}` is HIGH (`D8` OFF); when the Z80 executes a `HALT` instruction `~{HALT}` goes LOW (`D8` ON, ~3 mA), providing immediate visual halt indication without affecting `J5` Pin 16 (`~{HALT}`) reverse-install safety.
+- **Hardware Interrupt Jumper (`JP4` / `JP_INT` - 2-pin header, 2.54 mm pitch):**
+  - **Jumper Removed (Default for Initial Labs):** Z80 `/INT` is held firmly HIGH (`+5V`). System operates strictly in polling mode with zero risk of interrupt race conditions.
+  - **Jumper Installed (Advanced Labs):** Connects active-low inverted UART interrupt line (`/UART_INT`) to Z80 `/INT`, enabling interrupt-driven I/O.
+- **Packaging & Socketing:** 100% Through-Hole DIP; dual-leaf or machined IC sockets for all active DIP ICs and canned oscillators (14 total DIP sockets).
 
 ### 2.2 Logic Family & Component Interfacing Standards
-- **Logic Family:** **74HCT Series** (TTL-level CMOS) used for all glue logic, decoders, and inverters:
-  - Ensures 100% guaranteed voltage threshold compatibility with TTL/NMOS/CMOS output levels ($V_{OH} \ge 2.4\text{V}$, $V_{IH} = 2.0\text{V}$, $V_{IL} = 0.8\text{V}$).
+- **Logic Family:** **74HCT Series** (TTL-level CMOS: `74HCT14`, `74HCT139`, `74HCT138`, `74HCT273`, `74HCT32`) used for all glue logic, decoders, latches, and inverters:
+  - Ensures 100% guaranteed voltage threshold compatibility with TTL/NMOS/CMOS output levels ($V_{OH} \ge 2.4\text{ V}$, $V_{IH} = 2.0\text{ V}$, $V_{IL} = 0.8\text{ V}$).
   - Minimizes power consumption while preserving steep CMOS switching edges and high noise margins.
 - **Unused Input Termination Policy (Zero Floating CMOS Inputs):**
-  - **All unused active-low inputs** must be pulled HIGH to $+5\text{V}$ (via pull-up resistors or resistor network).
-  - **All unused active-high inputs** must be tied directly to GROUND.
+  - **All unused active-low inputs** must be pulled HIGH to `+5V` (via pull-up resistors or resistor network). In particular, unused `TL16C550CN` (`U10`) modem inputs `/DSR` (Pin 37), `/DCD` (Pin 38), and `/RI` (Pin 39) must be pulled HIGH to `+5V` (and any spare `74HCT14` inverter inputs tied to `GND`).
+  - **All unused active-high inputs** must be tied directly to `GND`.
 - **Bussed Resistor Network Policy (SIP Packages, 2.54 mm pitch):**
-  - Wherever **four or more common-value resistors share a common rail** (such as $+5\text{V}$ pull-ups for Z80 bus control lines, data bus pull-ups, or unused active-low pins), **use a Single In-line Package (SIP) bussed resistor network** (e.g., Bourns 4600X series, 6-pin to 10-pin common bus, 2.54 mm pitch) instead of individual axial resistors.
+  - Wherever **four or more common-value resistors share a common rail** (such as `+5V` pull-ups for Z80 bus control lines), use a Single In-line Package (SIP) bussed resistor network (`RN1`: Bourns `4606X-101-103LF`, 6-pin common bus, 2.54 mm pitch).
 
 ### 2.3 Memory Subsystem & Universal ROM Socketing
-- **Memory Map (Fixed 64KB Total):**
-  - **ROM:** 32KB fixed (`$0000 – $7FFF`). Mapped to low memory to accommodate Z80 power-on reset vector at `$0000`.
-  - **RAM:** 32KB static RAM fixed (`$8000 – $FFFF`).
-- **Memory Address Decoding:**
-  - Decoded using `A15` qualified with `/MREQ`:
-    - `A15 = 0` and `/MREQ = 0` $\to$ `/ROM_CS` (Active Low).
-    - `A15 = 1` and `/MREQ = 0` $\to$ `/RAM_CS` (Active Low).
-  - Implemented cleanly using a socketed **74HCT139** (dual 2-to-4 decoder) or discrete 74HCT gates.
-  - Zero wait states required at 4 MHz ($T_{cyc} = 250$ ns; 55 ns SRAM / 120 ns EEPROM).
+- **Memory Map (Fixed 64 KB Total):**
+  - **ROM:** 32 KB fixed (`$0000 – $7FFF`). Mapped to low memory to accommodate Z80 power-on reset vector at `$0000`.
+  - **RAM:** 32 KB static RAM fixed (`$8000 – $FFFF`).
+- **Memory Address Decoding (`U5A` `74HCT139` + `U13` Qualification):**
+  - `U5A` decodes `A15` qualified with `/MREQ` (`/1G = /MREQ`, `1A = A15`, `1B = GND`):
+    - `A15 = 0` and `/MREQ = 0` $\to$ `/ROM_CS_RAW` (Active Low).
+    - `A15 = 1` and `/MREQ = 0` $\to$ `/RAM_CS_RAW` (Active Low).
+  - Both raw selects pass through `U13` (`74HCT32`) qualification gates with `U12` (`Q0`, `Q1`) before driving `U7` `/CE` and `U8` `/CS`.
+  - Zero wait states required at 4 MHz ($T_{cyc} = 250\text{ ns}$; 55 ns SRAM / 150 ns EEPROM).
 - **Universal 28-Pin ROM Socket Configuration (EPROM 27C256 vs. EEPROM 28C256):**
-  - Controlled by two adjacent 2.54 mm pitch jumpers to eliminate risk of shorting address lines to $+5\text{V}$:
-  - **1. ROM Type Jumper (`JP_ROM_TYPE` - 3-pin, 2.54 mm pitch):**
-    - **Pins 1–2 (EEPROM 28C256 Mode):** Socket Pin 1 connects to address line $A14$; Socket Pin 27 routes to `JP_ROM_WP`.
-    - **Pins 2–3 (EPROM 27C256 Mode):** Socket Pin 1 connects to $+5\text{V}$ ($V_{PP}$); Socket Pin 27 routes directly to address line $A14$.
-  - **2. In-Circuit Reprogramming Protection Jumper (`JP_ROM_WP` - 3-pin, 2.54 mm pitch):**
+  - Controlled by two adjacent 2.54 mm pitch jumpers to eliminate risk of shorting address lines to `+5V`:
+  - **1. ROM Type Jumper (`JP1` / `JP_ROM_TYPE` - 3-pin, 2.54 mm pitch):**
+    - **Pins 1–2 (EEPROM 28C256 Mode):** Socket Pin 1 connects to `A14`; Socket Pin 27 routes to `JP2`.
+    - **Pins 2–3 (EPROM 27C256 Mode):** Socket Pin 1 connects to `+5V` ($V_{PP}$); Socket Pin 27 routes directly to `A14`.
+  - **2. In-Circuit Reprogramming Protection Jumper (`JP2` / `JP_ROM_WP` - 3-pin, 2.54 mm pitch):**
     - Active when 28C256 EEPROM mode is selected:
-      - **Pins 1–2 (Write-Protect):** Ties $\overline{WE}$ (Pin 27) HIGH to $+5\text{V}$ (hardware write lock).
-      - **Pins 2–3 (Write-Enable):** Connects $\overline{WE}$ (Pin 27) to Z80 $\overline{WR}$ strobe for in-circuit flashing.
+      - **Pins 1–2 (Write-Protect):** Ties `/WE` (Pin 27) HIGH to `+5V` (hardware write lock).
+      - **Pins 2–3 (Write-Enable):** Connects `/WE` (Pin 27) to Z80 `/WR` strobe for in-circuit flashing.
 
 ### 2.4 Parallel I/O Subsystem (`06_Parallel_IO.kicad_sch`)
-- **IC:** 82C55 / 8255 Programmable Peripheral Interface (PPI) (`U9`: `CP82C55A-5Z`, 40-pin DIP, socketed, 2.54 mm pitch, 15.24 mm row spacing, with `C15` 100nF ceramic decoupling capacitor).
+- **IC:** 82C55 / 8255 Programmable Peripheral Interface (`U9`: `CP82C55A-5Z`, 40-pin DIP, socketed, 2.54 mm pitch, 15.24 mm row spacing, with `C15` 100 nF ceramic decoupling capacitor).
 - **I/O Port Address Allocation:**
-  - Base address: `$00 – $03` (Port A, Port B, Port C, Control Register).
-  - Decoded via **74HCT138** (socketed) qualified by `/IORQ` and `/M1` (ignoring interrupt acknowledge cycles).
-- **Reset Inversion:** 8255 requires active-HIGH reset; driven via inverted `/RESET` (`RESET_HIGH`) from 74HCT14 Schmitt trigger inverter.
+  - Base address: `$08 – $0B` (Port A, Port B, Port C, Control Register), occupying `U5B 2Y0` (`$08–$0B`, sub-decoded from `U6 Y1`), qualified through `U13` with `U12 Q2`.
+- **Reset Inversion:** 8255 requires active-HIGH reset; driven via `RESET_HIGH` from `U3` (`74HCT14`).
 - **External GPIO Connector (`J2`):**
-  - Form factor: **26-pin (13×2 / 2×13) horizontal / right-angle 2.54 mm pitch shrouded box header** (`Connector_IDC:IDC-Header_2x13_P2.54mm_Horizontal`) pointing outward over the PCB edge.
+  - Form factor: **26-pin (13×2 / 2×13) horizontal right-angle 2.54 mm pitch shrouded box header** (`Connector_IDC:IDC-Header_2x13_P2.54mm_Horizontal`) pointing outward over the right PCB edge.
   - **Exact Pinout Map (Odd / Even Interleaved):**
-    - **Odd Pins 1, 3, 5, 7, 9, 11, 13, 15:** Port A (PA0, PA1, PA2, PA3, PA4, PA5, PA6, PA7)
-    - **Even Pins 2, 4, 6, 8, 10, 12, 14, 16:** Port B (PB0, PB1, PB2, PB3, PB4, PB5, PB6, PB7)
-    - **Pins 17 – 24:** Port C (17: PC0, 18: PC1, 19: PC2, 20: PC3, 21: PC4, 22: PC5, 23: PC6, 24: PC7)
+    - **Odd Pins 1, 3, 5, 7, 9, 11, 13, 15:** Port A (`PA0`–`PA7`)
+    - **Even Pins 2, 4, 6, 8, 10, 12, 14, 16:** Port B (`PB0`–`PB7`)
+    - **Pins 17 – 24:** Port C (`17: PC0`, `18: PC1`, `19: PC2`, `20: PC3`, `21: PC4`, `22: PC5`, `23: PC6`, `24: PC7`)
     - **Pin 25:** Dedicated Ground (`GND`)
     - **Pin 26:** Selectable Power/Ground (`GPIO_PWR_SELECT`) via 3-pin jumper (`JP3` / `JP_GPIO_PWR`, 2.54 mm pitch):
-      - Pins 1–2 (Default): **VCC (+5V)** delivered to Pin 26.
-      - Pins 2–3: **Ground (GND)** delivered to Pin 26.
+      - **Pins 1–2 (Default):** **VCC (`+5V`)** delivered to Pin 26 (250 mA max budget).
+      - **Pins 2–3:** **Ground (`GND`)** delivered to Pin 26.
 
 ### 2.5 Serial Communications & Hardware Handshaking (`05_Serial_UART.kicad_sch`)
-- **IC:** 16C550 / 16550 UART with FIFO (`U10`: `TL16C550CN`, 40-pin DIP, socketed, 2.54 mm pitch, 15.24 mm row spacing).
-- **Interrupt Output Inversion:**
-  - 16550 active-high `INTR` (Pin 30) is inverted via a spare 74HCT14 inverter to generate active-low `/UART_INT`.
-  - Routed to Pin 1 of `JP_INT` (Z80 `/INT` connection).
+- **IC:** 16C550 / 16550 UART with 16-Byte FIFO (`U10`: `TL16C550CN`, 40-pin DIP, socketed, 2.54 mm pitch, 15.24 mm row spacing).
+- **Interrupt Output Inversion:** Active-high `INTR` (Pin 30) is inverted via `U3` (`74HCT14`) to generate active-low `/UART_INT`, routed to Pin 1 of `JP4` (`JP_INT`).
 - **I/O Port Address Allocation:**
-  - Base address: `$08 – $0F` (8 registers: RBR/THR, IER, IIR/FCR, LCR, MCR, LSR, MSR, SCR).
-  - Decoded via 74HCT138 qualified by `/IORQ` and `/M1`.
-  - Unused chip selects (CS0, CS1) tied to $+5\text{V}$; `/CS2` driven by decoded select.
-- **Baud Rate Clock:** Dedicated **1.8432 MHz** canned TTL crystal oscillator (socketed, standard DIP-8 or DIP-14 footprint, 2.54 mm pitch) feeding `RCLK` and `BAUDOUT` for 0% baud rate error from 9600 to 115200 bps.
-- **Reset Inversion:** 16550 requires active-HIGH reset; driven in parallel with 8255 from inverted `/RESET`.
+  - Base address: `$00 – $07` (8 registers), occupying `U6 Y0`, qualified through `U13` with `U12 Q3`.
+  - Unused chip selects (`CS0`, `CS1`) tied HIGH to `+5V`; `/CS2` driven by qualified `/SIO_CS`.
+- **Baud Rate Clock:** Dedicated **1.8432 MHz** canned TTL crystal oscillator (`X2`, socketed DIP-8) feeding `XIN`/`RCLK` for 0% baud rate error from 9600 to 115200 bps.
+- **Reset Inversion:** Driven in parallel with 8255 from `RESET_HIGH`.
+- **Self-Reset Capability (`U10` Pin 31, `~{UART_OUT2}` + `D6`):** `~{UART_OUT2}` connects to `~{RESET}` through a `1N5819` Schottky protection diode (`D6`: **cathode** to `~{UART_OUT2}`, **anode** to `~{RESET}`). On hardware reset, `U10` clears `MCR` bit 3 (`OUT2 = 0`), holding `~{UART_OUT2}` HIGH so `D6` is reverse-biased and isolates `U10` when `U2`/`SW2` pulls `~{RESET}` LOW. Writing `MCR` bit 3 = `1` drives `~{UART_OUT2}` LOW, forward-biasing `D6` ($V_F \approx 0.3\text{ V} < V_{IL}$) to pull `~{RESET}` LOW and trigger a full ~150 ms `DS1813-5+` (`U2`) system reset.
+- **Software Status LED (`U10` Pin 34, `~{UART_OUT1}` + `D7` + `R7`):** `~{UART_OUT1}` drives a 3.0 mm red diffused status LED (`D7`) through a `1.0 kΩ` current-limiting resistor (`R7`) to `+5V` (`+5V` $\to$ `R7` $\to$ `D7` anode, `D7` cathode $\to$ `~{UART_OUT1}`). On hardware reset, `U10` clears `MCR` bit 2 (`OUT1 = 0`), holding `~{UART_OUT1}` HIGH (`D7` OFF); writing `MCR` bit 2 = `1` drives `~{UART_OUT1}` LOW (`D7` ON, ~3 mA), providing a software-controllable diagnostic/heartbeat indicator.
+- **Spare UART Output (`U10` Pin 33):** `~{UART_DTR}` is left unconnected (`no_connect`) on `05_Serial_UART.kicad_sch` (sacrificed from `J5` as a lowest-priority signal in favor of full Z80 CPU bus + memory-disable + configuration signals).
 - **Dual Physical Interfaces (Exclusive Operational Policy):**
-  1. **RS-232 Port (`J3`):** Standard **DE-9 (DB9) Male right-angle connector with DTE pinout** driven by onboard MAX232 transceiver (`U11`: `MAX232CPE+`, socketed DIP-16) with charge pump capacitors (`C20`–`C23`).
-     - **Supported Handshake Signals (5-wire connection):**
-       - Pin 2: `RXD` (Data from host PC)
-       - Pin 3: `TXD` (Data to host PC)
-       - Pin 5: `GND` (Signal ground)
-       - Pin 7: `RTS` (Request to send from 16550)
-       - Pin 8: `CTS` (Clear to send from host PC)
-     - Pins 1 (DCD), 4 (DTR), 6 (DSR), 9 (RI) left open / unpopulated.
-  2. **TTL Serial Port:** Standard 2.54 mm pitch horizontal / right-angle 6-pin header (`Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Horizontal`) pointing off the board edge, designed to mate directly with the standard **DTECH USB to TTL Serial 5V Adapter Cable with FTDI FT232RL Chip (6-Pin 0.1" Female Socket Header)**:
-     - **Header Pinout & Mating Map:**
-       - **Pin 1 (GND):** System Ground (`GND`) $\leftrightarrow$ DTECH Pin 1 (Black, GND)
-       - **Pin 2 (CTS):** Driven by 16C550 `/RTS` (Pin 32) $\rightarrow$ DTECH Pin 2 (Brown, CTS in to PC)
-       - **Pin 3 (VCC):** System `+5V` $\leftrightarrow$ DTECH Pin 3 (Red, VCC)
-       - **Pin 4 (TXD):** Received from DTECH Pin 4 (Orange, TXD out of PC) $\rightarrow$ 16C550 `SIN` (Pin 10, RX)
-       - **Pin 5 (RXD):** Driven by 16C550 `SOUT` (Pin 11, TX) $\rightarrow$ DTECH Pin 5 (Yellow, RXD in to PC)
-       - **Pin 6 (RTS):** Received from DTECH Pin 6 (Green, RTS out of PC) $\rightarrow$ 16C550 `/CTS` (Pin 36)
-     - Fully compatible with DTECH 6ft FT232RL cables available on Amazon and eBay.
+  1. **RS-232 Port (`J3`):** Standard **DE-9 Male horizontal right-angle connector with DTE pinout** (`NorComp 172-E09-103R001`) driven by `MAX232N` (`U11`, socketed DIP-16) with 1.0 µF charge-pump capacitors (`C18`–`C21`).
+     - **5-wire Connection:** `Pin 2 = RXD`, `Pin 3 = TXD`, `Pin 5 = GND`, `Pin 7 = RTS`, `Pin 8 = CTS`. Pins `1, 4, 6, 9` left open.
+  2. **TTL Serial Port (`J4`):** 2.54 mm pitch horizontal right-angle 6-pin header (`PinHeader_1x06_P2.54mm_Horizontal`) mating directly with **DTECH `DT-9008` USB to TTL 5V FT232RL Adapter Cable**:
+     - **Pin 1 (`GND`):** System Ground $\leftrightarrow$ DTECH Black
+     - **Pin 2 (`CTS`):** 16C550 `/RTS` (Pin 32) $\to$ DTECH Brown (CTS in to PC)
+     - **Pin 3 (`VCC`):** System `+5V` $\leftrightarrow$ DTECH Red
+     - **Pin 4 (`TXD`):** DTECH Orange (TXD out of PC) $\to$ 16C550 `SIN` (Pin 10, RX)
+     - **Pin 5 (`RXD`):** 16C550 `SOUT` (Pin 11, TX) $\to$ DTECH Yellow (RXD in to PC)
+     - **Pin 6 (`RTS`):** DTECH Green (RTS out of PC) $\to$ 16C550 `/CTS` (Pin 36)
 - **Exclusive Operational Mandate & Silkscreen Warning:**
-  - **The schematic and PCB silkscreen must prominently state that the operator can connect either TTL Serial OR DE-9 RS-232, but NEVER both at once.**
-  - Silkscreen text on `F.Silk` adjacent to the serial connectors: `CONNECT EITHER TTL (J4) OR RS-232 (J3) - NOT BOTH`.
-- **Contention Prevention Isolation:**
-  - Series isolation resistors (1kΩ) placed between the MAX232 receiver outputs (`R1OUT` / `R2OUT`) and the 16550 `SIN` (RX) / `CTS` handshake lines to prevent driver damage if an operator accidentally plugs in both cables.
+  - Operator may connect **either TTL Serial (`J4`) OR DE-9 RS-232 (`J3`), NEVER both simultaneously**.
+  - Silkscreen text on `F.Silk` placed **vertically along the right-hand edge connectors (`J4`–`J3` corridor)** clear of `U7` (`AT28C256`): `CONNECT EITHER TTL (J4) OR RS-232 (J3) - NOT BOTH`.
+- **Contention Prevention Isolation:** Series `1.0 kΩ` resistors (`R2`, `R3`) placed between MAX232 receiver outputs (`R1OUT` / `R2OUT`) and 16C550 `SIN` / `/CTS` to prevent driver damage if both cables are accidentally attached.
 
 ### 2.6 Power Supply, Protection & Decoupling Architecture
 - **System Current Draw Budget:**
-  - Onboard Computer Core (Z80 CMOS, 82C55, 16C550, ROM, SRAM, 74HCT logic, dual oscillators, LED): **~140 mA** max.
-  - External GPIO $V_{CC}$ Current Allocation: **250 mA** max.
-  - **Total 5V System Current:** **~390 mA (0.4 A – 0.5 A peak)**.
-  - Since the LM7805 is a linear regulator, input current through the power switch `SW1` equals the total system load ($\approx 0.4\text{ A} - 0.5\text{ A}$ @ 12 VDC).
-- **Power Switch Specification (`SW1` - Option B Confirmed):**
-  - **Type:** Power Slide Switch (SPDT, through-hole).
-  - **Contact Rating:** Minimum **1.0 A – 4.0 A @ 12VDC/28VDC** (e.g., C&K V802 series, NKK SS-12 power series, or E-Switch EG power series).
-  - **Footprint:** Dedicated project footprint `edu_sbc:SW_Slide_Power_SPDT` (stored in local library `/home/lynchaj/Documents/edu_sbc/edu_sbc.pretty/`), featuring 4.70 mm terminal pitch, sturdy 1.30 mm drill holes, 2.40 mm pads (0.55 mm annular ring), and clear `ON` / `OFF` silkscreen legends readable when installed on the left PCB edge.
-- **Input Source & Wall Adapter Specification:**
-  - **Standard Adapter:** **Qualtek QAWA-24-12-US01** (or exact equivalent)
-  - **Output:** 12.0 VDC @ 2.0 A (24W regulated/unregulated wall mount adapter)
-  - **Plug:** 5.5 mm Outer Diameter × 2.1 mm Inner Diameter center-positive barrel plug (available on DigiKey and Mouser).
-  - Operating input voltage range supported by board: 9.0 VDC to 15.0 VDC.
-- **Input Jack:** 5.5 mm OD × 2.1 mm ID center-positive barrel jack located on the left edge.
-- **Power Switch:** Miniature SPDT slide or toggle power switch placed directly after the barrel jack on the left edge.
-- **Reverse Voltage Protection:** Series Schottky diode (1N5819 or 1N5822, 1A–3A through-hole) immediately following the power switch to protect the entire board against reverse polarity.
-- **Input Stage Filtering (Pre-Regulator):**
-  - **Bulk Capacitor:** 100µF – 220µF electrolytic (25V/35V rated) across the raw input rail.
-  - **High-Frequency Bypass:** 100nF (0.1µF) 50V monolithic ceramic capacitor mounted directly at the barrel jack / diode output.
-- **Voltage Regulation (7805 Stage):**
-  - Onboard regulator footprint: TO-220 (LM7805) with **dedicated physical clearance for a bolt-on / clip-on stamped aluminum heatsink** (or drop-in switching regulator like Murata OKI-78SR) providing +5V @ up to 1.5A safely from 15V inputs.
-  - **Regulator Input Capacitor:** 0.33µF – 1µF ceramic or low-ESR electrolytic placed immediately at the 7805 `VIN` pin.
-  - **Regulator Output Capacitor:** 10µF – 47µF electrolytic bulk + 0.1µF ceramic placed immediately at the 7805 `VOUT` pin to maintain loop stability and transient response.
-  - **Reverse Bias Protection:** 1N4001/1N4148 diode across regulator (anode to `VOUT`, cathode to `VIN`) to protect against discharge when input power is switched off.
-- **Power Indicator:** Dedicated **3.0 mm Green LED** with 1kΩ current-limiting resistor located on the left edge after the 5V regulator.
-- **Component-Level Bypass Capacitors:**
-  - Dedicated **100nF (0.1µF) monolithic ceramic bypass capacitor mounted as close to $V_{CC}$ as practical** for every active IC and oscillator.
+  - Onboard Core (Z80, 82C55, 16C550, ROM, SRAM, 74HCT glue including `U12`–`U14`, dual oscillators, LEDs `D3`/`D7`/`D8`): **~150 mA** max.
+  - External GPIO + Expansion `+5V` Current Allocation: **250 mA** max.
+  - **Total 5V System Current:** **~400 mA (0.4 A – 0.5 A peak)**.
+- **Power Switch (`SW1`):** SPDT Power Slide Switch rated **4A @ 28VDC** (`C&K V80212S205QE`), custom footprint `edu_sbc:SW_Slide_Power_SPDT` (4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads, external `ON`/`OFF` legends).
+- **Input Source & Protection:**
+  - **Wall Adapter:** **Qualtek `QAWA-24-12-US01`** (12.0 VDC @ 2.0 A, 5.5 × 2.1 mm center-positive barrel plug; supports 9.0–15.0 VDC).
+  - **Input Jack (`J1`):** Horizontal 5.5 × 2.1 mm barrel jack (`CUI PJ-102AH`) in the **top-left PCB corner**.
+  - **Switch (`SW1`):** Placed immediately below/adjacent to `J1` on the left PCB edge.
+  - **Reverse Polarity & Filtering:** `D1` (`1N5819` Schottky) immediately after `SW1`, `C1` (220 µF 25V electrolytic), and `C2` (100 nF ceramic).
+- **Voltage Regulation (`U1` + `HS1`):**
+  - `LM7805` TO-220 (`L7805CV`, `Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown`) with stamped aluminum heatsink `HS1` (`Aavid 577202B00000G`) mounted **horizontally** (tab-down, bolted flat to the PCB/heatsink) near the **top-left corner** for low profile, mechanical rigidity, and to keep hot regulator hardware away from operator hands near I/O ports.
+  - Stability & Protection: `C3` (0.33 µF input), `C4` (47 µF output) + `C5` (100 nF output), and `D2` (`1N4001` reverse discharge diode across `VOUT`–`VIN`).
+- **Power Indicator & Decoupling:** 3.0 mm Green LED (`D3`) with `1.0 kΩ` resistor (`R1`). Dedicated **100 nF ceramic bypass capacitor** (`C6`–`C17`, `C22`–`C24`) mounted adjacent to `VCC` on every active IC, supervisor, and oscillator, plus **1.0 µF ceramic charge-pump capacitors** (`C18`–`C21`) on `MAX232N` (`U11`).
 
 ### 2.7 Reset & Supervisory Circuitry
-- **Reset Supervisor:** **Dallas/Maxim DS1813-5+ in TO-92 footprint**.
-  - Active-low `/RESET` open-drain output with internal pull-up resistor.
-  - Precise 5V brownout threshold (4.62V nominal).
-  - Integrated push-button debounce circuitry directly connected to the manual reset switch.
-- **Manual Reset Switch:** 6.0 mm × 6.0 mm tactile momentary pushbutton switch located on the left edge.
-- **Inverter Stage:** 74HCT14 Schmitt trigger (socketed) to generate active-HIGH `RESET` required by 8255 PPI and 16550 UART.
+- **Reset Supervisor:** **Analog Devices / Maxim `DS1813-5+`** (`U2`, TO-92) providing active-low open-drain `/RESET` with internal pull-up, 4.62V brownout threshold, and integrated 150 ms pushbutton debounce for `SW2` (6.0 × 6.0 mm Omron `B3F-1000` tactile switch).
+- **Software Self-Reset Input:** `U10` (`TL16C550CN`) `~{UART_OUT2}` (Pin 31) connects to `~{RESET}` via `D6` (`1N5819` Schottky protection diode, cathode to `~{UART_OUT2}`, anode to `~{RESET}`), allowing software to assert `~{RESET}` without driver contention.
+- **Inverter Stage:** `U3` (`74HCT14`) generates active-HIGH `RESET_HIGH` required by 82C55 and 16C550.
 
 ### 2.8 Laboratory Instrumentation & Test Points
-- Dedicated, clearly labeled Keystone through-hole test point loops:
-  - `GND` (multiple points for scope ground clips)
-  - `+5V`
-  - `CPU_CLK` (4.0000 MHz square wave)
-  - `UART_CLK` (1.8432 MHz square wave)
-  - `/RESET` (active-low)
-  - `RESET_HIGH` (active-high)
-  - Key Z80 bus strobes: `/MREQ`, `/IORQ`, `/RD`, `/WR`, `/M1`, `/WAIT`, `/INT`
+13 Keystone miniature through-hole test point loops (`TP1`–`TP13`):
+- `TP1`: `GND` (Black) · `TP2`: `+5V` (Red) · `TP3`: `CPU_CLK` 4.0000 MHz (White) · `TP4`: `UART_CLK` 1.8432 MHz (White) · `TP5`: `/RESET` (White) · `TP6`: `RESET_HIGH` (White)
+- `TP7`: `/MREQ` · `TP8`: `/IORQ` · `TP9`: `/RD` · `TP10`: `/WR` · `TP11`: `/M1` (Orange) · `TP12`: `/WAIT` · `TP13`: `/INT` (White)
+
+### 2.9 Configuration Latch (`U12`), Self-Locking Clock (`U14B` + `U14C`), `U13` Qualification & `$00–$1F` I/O Gating (`U6` + `U5B`)
+- **Devices Added:**
+  - `U12`: `SN74HCT273N` Octal D-Type Flip-Flop with Clear (DIP-20 socketed, `74xx:74LS273`, `Package_DIP:DIP-20_W7.62mm`).
+  - `U13`: `SN74HCT32N` Quad 2-Input Positive-OR Gate for Chip-Select Qualification (DIP-14 socketed, `74xx:74LS32`, `Package_DIP:DIP-14_W7.62mm`).
+  - `U14`: `SN74HCT32N` Quad 2-Input Positive-OR Gate for I/O Upper-Address Gating, Latch Clock Lock & Bus Arbitration Interlock (`U14A` computes `A6 OR A7`; `U14B` qualifies `~{CFG_WR}`; `U14C` gates `CFG_CLK` with `CFG_Q5`; `U14D` ORs `~{BUSREQ_EXT}` with SBC `~{BUSACK}`) (DIP-14 socketed, `74xx:74LS32`, `Package_DIP:DIP-14_W7.62mm`).
+  - `D4, D5` (`1N5819` Schottky diodes) + `R4` (`10 kΩ` 1/4W axial pull-down resistor): 2-diode wired-OR combining `U14A` (`A6 OR A7`) and Z80 `A5` into `U6` Pin 5 (`/G2B`).
+- **I/O Port Decode & Upper-Address Gating (`U6` `SN74HCT138N` + `U5B` `SN74HCT139N`):**
+  - `U6` enable inputs are wired as **`G1 = ~{M1}`** (Pin 6), **`/G2A = ~{IORQ}`** (Pin 4), and **`/G2B = A5 OR A6 OR A7`** (Pin 5), with select inputs **`A = A3`** (Pin 1), **`B = A4`** (Pin 2), and **`C = GND`** (Pin 3).
+  - The `/G2B` wired-OR feeds `U14A` Pin 3 (`A6 OR A7`) through `D4` (`1N5819`) and Z80 `A5` through `D5` (`1N5819`), with both cathodes tied together to `U6` Pin 5 (`/G2B`) and pulled to `GND` via `R4` (`10 kΩ`).
+  - This restricts `U6` strictly to **`$00–$1F`** (32 ports, zero mirroring), fitting all onboard SBC I/O within **`$00–$0F`** (16 ports) and cleanly reserving **`$20–$FF` (224 ports)** exclusively for expansion boards on `J5`:
+    - `U6 Y0` (`$00–$07`): `~{SIO_CS_RAW}` (16C550 UART at `$00–$07`)
+    - `U6 Y1` (`$08–$0F`): `~{IO_BLK1}` $\to$ `U5B` Pin 15 (`~{2G}`), with `2A = A2` (Pin 14) and `2B = GND` (Pin 13):
+      - `U5B 2Y0` (Pin 12, `$08–$0B`): `~{PIO_CS_RAW}` (82C55 PPI at `$08–$0B`)
+      - `U5B 2Y1` (Pin 11, `$0C–$0F`): `~{CFG_CS}` (`U12` `74HCT273` Config Latch, write-only)
+      - `U5B 2Y2–2Y3` (Pins 10, 9): Spare (`no_connect`)
+    - `U6 Y2` (`$10–$17`): `~{EXP_CS0}` $\to$ `J5` Pin 23
+    - `U6 Y3` (`$18–$1F`): `~{EXP_CS1}` $\to$ `J5` Pin 28
+    - `U6 Y4–Y7`: Unused (`C = GND`, `no_connect` in schematic)
+- **Latch Data, Clocking & Self-Disable (`U12` `D0–D7` & Pin 11 `CLK` via `U14B` + `U14C`):**
+  - `U12` inputs `D0–D7` connect directly to Z80 data bus `D0–D7` (write-only register at `$0C–$0F`).
+  - `U14B` qualifies `~{CFG_CS}` (`U5B 2Y1`) with `~{WR}` to form `~{CFG_WR} = ~{CFG_CS} OR ~{WR}`.
+  - `U14C` qualifies `~{CFG_WR}` with `CFG_Q5` (`U12` `Q5`) to form `CFG_CLK = ~{CFG_WR} OR CFG_Q5`, driving `U12` Pin 11 (`CLK`).
+  - While `CFG_Q5 = 0` (reset default), `CFG_CLK` rises (`0 -> 1`) at the **end** of `OUT ($0C), A` when `~{WR}` rises, latching `D0–D7`.
+  - **Lockout Caution:** Writing `D5 = 1` (`CFG_Q5 = 1`) forces `CFG_CLK` permanently HIGH, **disabling further writes to `U12` until a hardware system reset (`~{RESET}`)** clears `CFG_Q5 = 0`. Use with caution.
+- **Reset Guarantee (`U12` Pin 1 `/CLR`):**
+  - Tied directly to system `~{RESET}`. Upon power-up or manual reset (`SW2`), `Q0–Q7` asynchronously clear to **`0` (LOW)**.
+- **Chip-Select Qualification Equations (`U13` `74HCT32`):**
+  - `~{ROM_CS} = ~{ROM_CS_RAW} OR CFG_Q0` — `Q0 = 0` (reset default) enables 32 KB ROM (`$0000–$7FFF`); `Q0 = 1` disables ROM for external shadow RAM/ROM on `J5` *(software must execute from RAM before setting `Q0 = 1`)*.
+  - `~{RAM_CS} = ~{RAM_CS_RAW} OR CFG_Q1` — `Q1 = 0` (reset default) enables 32 KB SRAM (`$8000–$FFFF`); `Q1 = 1` disables SRAM.
+  - `~{PIO_CS} = ~{PIO_CS_RAW} OR CFG_Q2` — `Q2 = 0` (reset default) enables 82C55 PPI (`$08–$0B`); `Q2 = 1` disables PPI.
+  - `~{SIO_CS} = ~{SIO_CS_RAW} OR CFG_Q3` — `Q3 = 0` (reset default) enables 16C550 UART (`$00–$07`); `Q3 = 1` disables UART.
+- **Configuration Signals Routed to `J5`:** `CFG_Q0` (`ROM_DIS`, Pin 22) and `CFG_Q1` (`RAM_DIS`, Pin 29) allow expansion memory cards to detect onboard ROM/RAM shadowing; `U12 Q4` is renamed **`BUSREQ_EXT`** and drives the bus-grant interlock to produce `EXT_BUS_GRANT` on `J5` Pin 24 (see Section 2.11), while `CFG_Q5–Q7` route to `J5` Pins `25, 26, 27` (`CFG_Q5` doubles as latch-lock status).
+
+### 2.10 50-Pin Reverse-Safe Horizontal Expansion Bus (`J5`) (`07_Expansion_Bus.kicad_sch`)
+- **Connector:** 50-pin (2×25) odd/even horizontal right-angle shrouded box header (`Connector_Generic:Conn_02x25_Odd_Even`, `Connector_IDC:IDC-Header_2x25_P2.54mm_Horizontal`).
+- **Mechanical Overhang:** Positioned as far left along the bottom PCB edge as possible without overlapping the lower-left M3 mounting hole (`H3`) and its `6.500 mm` keep-out. THT solder pads sit inside the bottom PCB margin while the **shrouded hood and external mating pins extend past the board-relative `Y = 100.0 mm` bottom PCB boundary** so internal PCB routing area remains spacious.
+
+#### 2.10.1 Design Rationale & Signal Prioritization
+To maximize future expansion capability within a 50-pin budget while protecting against student reverse-insertion errors on a powered backplane, signals are allocated in strict priority order:
+1. **Power & Ground (4 pins — Mid-Connector Symmetric):** `+5V` and `GND` are placed at **`(17, 18)`** and **`(34, 33)`** instead of the outer corners. Under 180° reversal (`P ↔ 51 - P`), `17 (+5V) ↔ 34 (+5V)` and `18 (GND) ↔ 33 (GND)` match identically, while every signal pin sits within ≤8 columns (~20 mm) of a ground/power return for improved signal integrity (with `CPU_CLK` on Pin 35 adjacent to `GND` Pin 33 and `+5V` Pin 34).
+2. **Full Z80 CPU Bus (38 pins — 100% Coverage):** Exposes every Z80 pin (`A0–A15`, `D0–D7`, `~{MREQ}`, `~{IORQ}`, `~{RD}`, `~{WR}`, `~{M1}`, `~{RFSH}`, `~{HALT}`, `CPU_CLK`, `~{BUSACK}`, `~{RESET}`, `~{INT}`, `~{NMI}`, `~{WAIT}`, `~{BUSREQ}`), adding `~{RFSH}` to support DRAM/refresh-aware expansion cards.
+3. **Configuration Latch (`U12`, 6 pins):** Exposes `CFG_Q0` (`ROM_DIS`) and `CFG_Q1` (`RAM_DIS`) so expansion memory cards can shadow onboard ROM (`$0000–$7FFF`) and SRAM (`$8000–$FFFF`), `EXT_BUS_GRANT` (Pin 24, derived from `BUSREQ_EXT` / `U12 Q4` + SBC `~{BUSACK}`), plus `CFG_Q5–Q7`.
+4. **Decoded I/O Chip Selects (`U6`, 2 pins):** Exposes `~{EXP_CS0}` (`$10–$17`, `U6 Y2`) and `~{EXP_CS1}` (`$18–$1F`, `U6 Y3`), while `$20–$FF` (224 ports) remains exclusively reserved for expansion cards via `U6 /G2B = A5 + A6 + A7`.
+5. **Omitted Lowest-Priority Signals:** UART auxiliary signals (`~{UART_OUT2}` used onboard for `D6` self-reset, `~{UART_OUT1}` used onboard for `D7` status LED, and `~{UART_DTR}`) and `U6 Y4–Y7` (`$20–$3F`) are omitted from `J5`.
+
+#### 2.10.2 Reverse-Install Analysis (`P ↔ 51 - P`)
+On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 180° swaps every pin `P` with **`51 - P`** (`1 ↔ 50`, `2 ↔ 49`, …, `25 ↔ 26`).
+- **Previous Pinout Vulnerability:** Pairing `A0–A15` against `CFG_Q4–Q7`, `~{EXP_CS0–1}`, `~{HALT}`, `~{M1}`, `~{WR}`, and `D0–D5` against `~{RD}`, `~{IORQ}`, `~{MREQ}`, `CPU_CLK` caused direct output-to-output contention across nearly the entire connector.
+- **Revised Pinout Guarantee:** Every mirror pair `(P, 51 - P)` matches **Power ↔ Power**, **Address ↔ Address** (Out ↔ High-Z In), **Data ↔ Data** (Bidir ↔ Bidir, High-Z at idle), **Control Out ↔ Control Out** (Out ↔ High-Z In), **Control In ↔ Control In** (10 kΩ pull-up ↔ Open-Drain Out, ≤0.5 mA), and **74HCT CS/Config ↔ 74HCT CS/Config** (Out ↔ High-Z In on cheap socketed `74HCT138`/`74HCT273`). Expansion cards must treat `~{RESET}` as an input (or open-drain only).
+
+#### 2.10.3 Detailed 50-Pin `J5` Pinout & Mirror Mapping
+
+| Pin (`P`) | Signal | Dir (EduSBC / Card) | Group | Mirror Pin (`51-P`) | Mirror Signal | Reversed Contact Result |
+| :---: | :--- | :---: | :--- | :---: | :--- | :--- |
+| 1 | `A0` | OUT / IN | Address | 50 | `A15` | Out ↔ High-Z In (Safe) |
+| 2 | `A1` | OUT / IN | Address | 49 | `A14` | Out ↔ High-Z In (Safe) |
+| 3 | `A2` | OUT / IN | Address | 48 | `A13` | Out ↔ High-Z In (Safe) |
+| 4 | `A3` | OUT / IN | Address | 47 | `A12` | Out ↔ High-Z In (Safe) |
+| 5 | `A4` | OUT / IN | Address | 46 | `A11` | Out ↔ High-Z In (Safe) |
+| 6 | `A5` | OUT / IN | Address | 45 | `A10` | Out ↔ High-Z In (Safe) |
+| 7 | `A6` | OUT / IN | Address | 44 | `A9` | Out ↔ High-Z In (Safe) |
+| 8 | `A7` | OUT / IN | Address | 43 | `A8` | Out ↔ High-Z In (Safe) |
+| 9 | `D0` | BIDIR / BIDIR | Data | 42 | `D7` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 10 | `D1` | BIDIR / BIDIR | Data | 41 | `D6` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 11 | `D2` | BIDIR / BIDIR | Data | 40 | `D5` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 12 | `D3` | BIDIR / BIDIR | Data | 39 | `D4` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 13 | `~{MREQ}` | OUT / IN | Control | 38 | `~{IORQ}` | Out ↔ High-Z In (Safe) |
+| 14 | `~{RD}` | OUT / IN | Control | 37 | `~{WR}` | Out ↔ High-Z In (Safe) |
+| 15 | `~{M1}` | OUT / IN | Control | 36 | `~{RFSH}` | Out ↔ High-Z In (Safe) |
+| 16 | `~{HALT}` | OUT / IN | Control | 35 | `CPU_CLK` | Out ↔ High-Z In (Safe) |
+| **17** | **`+5V`** | **PWR / PWR** | **Power** | **34** | **`+5V`** | **`+5V ↔ +5V` (Safe)** |
+| **18** | **`GND`** | **PWR / PWR** | **Power** | **33** | **`GND`** | **`GND ↔ GND` (Safe)** |
+| 19 | `~{BUSACK}` | OUT / IN | Control | 32 | `~{RESET}` | Out ↔ High-Z In (Safe) |
+| 20 | `~{INT}` | IN (10k PU) / OUT | Control | 31 | `~{NMI}` | 10kΩ PU In ↔ Out (Safe) |
+| 21 | `~{WAIT}` | IN (10k PU) / OUT | Control | 30 | `~{BUSREQ}` | 10kΩ PU In ↔ Out (Safe) |
+| 22 | `CFG_Q0` (`ROM_DIS`) | OUT (`U12`) / IN | Config Latch | 29 | `CFG_Q1` (`RAM_DIS`) | Out ↔ High-Z In (`74HCT273`, Safe) |
+| 23 | `~{EXP_CS0}` | OUT (`U6 Y2`) / IN | Decode | 28 | `~{EXP_CS1}` | Out ↔ High-Z In (`74HCT138`, Safe) |
+| 24 | `EXT_BUS_GRANT` | OUT (`U3` / `U14D`) / IN | Bus Interlock | 27 | `CFG_Q7` | Out ↔ High-Z In (`74HCT14` / `74HCT273`, Safe) |
+| 25 | `CFG_Q5` | OUT (`U12`) / IN | Config Latch | 26 | `CFG_Q6` | Out ↔ High-Z In (`74HCT273`, Safe) |
+| 26 | `CFG_Q6` | OUT (`U12`) / IN | Config Latch | 25 | `CFG_Q5` | Out ↔ High-Z In (`74HCT273`, Safe) |
+| 27 | `CFG_Q7` | OUT (`U12`) / IN | Config Latch | 24 | `EXT_BUS_GRANT` | Out ↔ High-Z In (`74HCT273` / `74HCT14`, Safe) |
+| 28 | `~{EXP_CS1}` | OUT (`U6 Y3`) / IN | Decode | 23 | `~{EXP_CS0}` | Out ↔ High-Z In (`74HCT138`, Safe) |
+| 29 | `CFG_Q1` (`RAM_DIS`) | OUT (`U12`) / IN | Config Latch | 22 | `CFG_Q0` (`ROM_DIS`) | Out ↔ High-Z In (`74HCT273`, Safe) |
+| 30 | `~{BUSREQ}` | IN (1k PU / OC `Q1`) / OUT | Control | 21 | `~{WAIT}` | 1kΩ PU In ↔ Out (Safe) |
+| 31 | `~{NMI}` | IN (10k PU) / OUT | Control | 20 | `~{INT}` | 10kΩ PU In ↔ Out (Safe) |
+| 32 | `~{RESET}` | OUT (OD) / IN | Control | 19 | `~{BUSACK}` | Out ↔ High-Z In (Safe) |
+| **33** | **`GND`** | **PWR / PWR** | **Power** | **18** | **`GND`** | **`GND ↔ GND` (Safe)** |
+| **34** | **`+5V`** | **PWR / PWR** | **Power** | **17** | **`+5V`** | **`+5V ↔ +5V` (Safe)** |
+| 35 | `CPU_CLK` | OUT / IN | Control | 16 | `~{HALT}` | Out ↔ High-Z In (Safe) |
+| 36 | `~{RFSH}` | OUT / IN | Control | 15 | `~{M1}` | Out ↔ High-Z In (Safe) |
+| 37 | `~{WR}` | OUT / IN | Control | 14 | `~{RD}` | Out ↔ High-Z In (Safe) |
+| 38 | `~{IORQ}` | OUT / IN | Control | 13 | `~{MREQ}` | Out ↔ High-Z In (Safe) |
+| 39 | `D4` | BIDIR / BIDIR | Data | 12 | `D3` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 40 | `D5` | BIDIR / BIDIR | Data | 11 | `D2` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 41 | `D6` | BIDIR / BIDIR | Data | 10 | `D1` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 42 | `D7` | BIDIR / BIDIR | Data | 9 | `D0` | Bidir ↔ Bidir (Hi-Z at idle) |
+| 43 | `A8` | OUT / IN | Address | 8 | `A7` | Out ↔ High-Z In (Safe) |
+| 44 | `A9` | OUT / IN | Address | 7 | `A6` | Out ↔ High-Z In (Safe) |
+| 45 | `A10` | OUT / IN | Address | 6 | `A5` | Out ↔ High-Z In (Safe) |
+| 46 | `A11` | OUT / IN | Address | 5 | `A4` | Out ↔ High-Z In (Safe) |
+| 47 | `A12` | OUT / IN | Address | 4 | `A3` | Out ↔ High-Z In (Safe) |
+| 48 | `A13` | OUT / IN | Address | 3 | `A2` | Out ↔ High-Z In (Safe) |
+| 49 | `A14` | OUT / IN | Address | 2 | `A1` | Out ↔ High-Z In (Safe) |
+| 50 | `A15` | OUT / IN | Address | 1 | `A0` | Out ↔ High-Z In (Safe) |
+
+### 2.11 External Z80 CPU Bus Arbitration & Interlock (`BUS_Z80.md`)
+- **Purpose:** Allows an external Z80 CPU on the `J5` expansion bus to share the common address/data/control bus with the onboard Z80 CPU (`U4`) using `~{BUSREQ}`/`~{BUSACK}` interlock logic under `U12` configuration latch control, guaranteeing that **only one CPU is active at any time** with zero bus contention.
+- **`RN1` & Open-Collector `~{BUSREQ}` Driver (`Q1`):**
+  - Disconnect `RN1` 10 kΩ pull-up resistor from SBC Z80 CPU `~{BUSREQ}` (`U4` Pin 25); mark `RN1` Pins 4 and 5 `no_connect`.
+  - Add `Q1` (`2N3904` NPN, TO-92) as an open-collector inverter driving SBC `~{BUSREQ}`:
+    - Rename `U12` `CFG_Q4` to **`BUSREQ_EXT`** (active-HIGH).
+    - `R5` (`10 kΩ` 1/4W axial) connects `U12` `BUSREQ_EXT` to `Q1` base.
+    - `C25` (`100 pF` ceramic) connects from `Q1` base to `GND` (providing RC turn-off delay during handover back to the SBC CPU).
+    - `R6` (`1.0 kΩ` 1/4W axial) pulls `Q1` collector up to `+5V` (`VCC`), and `Q1` collector connects to SBC Z80 CPU `~{BUSREQ}` (defaulting HIGH at reset).
+- **Interlock & `EXT_BUS_GRANT` Generation (`U3` + `U14D`):**
+  - Invert `BUSREQ_EXT` (`U12 Q4`) through a spare `U3` (`74HCT14`) inverter to form `~{BUSREQ_EXT}`.
+  - OR `~{BUSREQ_EXT}` with SBC `~{BUSACK}` inside `U14D` (`74HCT32`), then invert the `U14D` output through a second spare `U3` inverter to produce **`EXT_BUS_GRANT` = `BUSREQ_EXT AND NOT(~{BUSACK})`** on `J5` Pin 24 (active-HIGH grant / connected to the external Z80 CPU's local `~{BUSREQ}` pin).
+  - *(4 of 6 inverters in `U3` are now used: `RESET_HIGH`, `~{UART_INT}`, `~{BUSREQ_EXT}`, `EXT_BUS_GRANT`; remaining 2 spare `U3` inverter inputs are tied to `GND`.)*
+- **Operational Handover Sequence:**
+  1. **System Reset (`~{RESET}` = LOW):** `U12` clears `BUSREQ_EXT = 0` (LOW). `Q1` is OFF so SBC `~{BUSREQ}` is HIGH (SBC Z80 active), and `EXT_BUS_GRANT` is LOW so the external Z80 CPU is held in High-Z (`~{BUSREQ} = 0`).
+  2. **SBC $\to$ External Z80 (`OUT ($0C), A` with `D4 = 1`):** `BUSREQ_EXT` goes HIGH, turning `Q1` ON and pulling SBC `~{BUSREQ}` LOW. Once the SBC Z80 finishes its current machine cycle, it tri-states its buses and asserts `~{BUSACK}` LOW, causing `EXT_BUS_GRANT` to go HIGH and enabling the external Z80 CPU.
+  3. **External $\to$ SBC Z80 (`OUT ($0C), A` with `D4 = 0`):** `BUSREQ_EXT` goes LOW, immediately driving `EXT_BUS_GRANT` LOW (placing the external Z80 into High-Z) while `R5`/`C25` briefly delays `Q1` turn-off so SBC `~{BUSREQ}` rises cleanly after the external Z80 releases the bus.
+  4. **Firmware Best Practice (External Z80):** Execute a `HALT` instruction immediately after `OUT ($0C), A` (`D4 = 0`) so the external Z80 executes zero memory/I/O cycles while waiting for `EXT_BUS_GRANT` (`~{BUSREQ}`) to go LOW.
 
 ---
 
@@ -181,195 +280,113 @@ The KiCad 9 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-0
 
 ### 3.1 Schematic Capture Standards
 - **Zero Symbol & Text Overlap:** Absolute prohibition on overlapping schematic symbols, text labels, pin designators, pin names, or junction dots.
-- **100% Explicit Net Labeling:** **Every net must be explicitly labeled** (e.g., `A0`–`A15`, `D0`–`D7`, `nRD`, `nWR`, `nMREQ`, `nIORQ`, `nM1`, `CPU_CLK`, `UART_CLK`, `PA0`–`PA7`, `PB0`–`PB7`, `PC0`–`PC7`, `TXD_TTL`, `RXD_TTL`, etc.).
-- **Unambiguous Wiring & Busses:**
-  - Wires and buses may be used for illustration and signal routing.
-  - **No 4-way cross-junctions with connection dots**. All junctions must use distinct, staggered 3-way T-junctions.
-  - Crossing wires without connection must have clear perpendicular clearance so non-connections are immediately obvious.
+- **100% Explicit Net Labeling:** Every net must be explicitly labeled using **KiCad active-low overline syntax** where applicable (e.g., `A0`–`A15`, `D0`–`D7`, `~{RD}`, `~{WR}`, `~{MREQ}`, `~{IORQ}`, `~{M1}`, `~{CFG_WR}`, `~{UART_OUT2}`, etc.).
+- **Unambiguous Wiring & Busses:** No 4-way cross-junctions with connection dots; use distinct, staggered 3-way T-junctions only.
 
 ### 3.2 PCB Layout & Silkscreen Visibility Standards ("Installed Readability")
 - **Zero Footprint & Text Overlap:** Absolute prohibition on overlapping footprints, silkscreen text, pads, or silkscreen artwork on the PCB.
-- **Installed Readability Mandate:**
-  - Silkscreen labels must remain **100% visible and readable even when components and sockets are fully installed**.
-  - Reference designators (e.g., `U1`, `R1`, `C1`) and Component Values (e.g., `Z84C0004PEG`, `10k`, `100nF`) located on the `F.Fab` layer must be converted and positioned on the `F.Silk` layer **immediately adjacent to (outside) the component footprint outline**.
-  - Component text must be placed as close to the component as practical without colliding with neighboring parts, test points, or solder pads.
-  - Pin 1 indicators, power polarity (`+`/`-`), jumper options (`WP`/`WE`, `VCC`/`GND`, `27C`/`28C`), and switch states (`ON`/`OFF`) must be clearly silkscreened outside component bodies.
-  - Minimum silkscreen text height: **1.000 mm**, line width: **0.150 mm**.
+- **Installed Readability Mandate:** Reference designators, component values, Pin 1 dots, power polarity (`+`/`-`), jumper options (`WP`/`WE`, `VCC`/`GND`, `27C`/`28C`), switch states (`ON`/`OFF`), and `J5` corner pin labels must be positioned on `F.Silk` **outside component/socket outlines**.
+- Minimum silkscreen text height: **1.000 mm**, line width: **0.150 mm**.
 
 ---
 
-## 4. Physical Layout, Routing Rules & Ergonomics (Metric Units)
+## 4. Physical Layout Zones, Edge Overhangs & Metric Routing Rules
 
 ```
 +-------------------------------------------------------------------------------+
-| [Hole]                                                               [Hole]   |
-|                                                     [TTL Serial Header]       |
-| [DC Barrel]                                         [26-Pin GPIO Header] ---> |
-| [Pwr Switch]                                                                  |
-| [Pwr LED]              Z80 CPU      ROM / RAM                                 |
-| [Reset Btn]            8255 PPI     74HCT Decoders  [DE-9 RS-232 Male]  --->  |
-| [TO-220 + HS]          16550 UART   Dual Clocks     [JP_INT Jumper]           |
-|                                                                               |
-| [Hole]                                                               [Hole]   |
+| [H1]                                                                  [H2]    |
+| [J1 Barrel] [LM7805 + HS1]                             [6-Pin TTL J4]  --->   |
+| [SW1]                                                                         |
+| [D3 LED]                Z80 CPU (U4)    ROM (U7)       [26-Pin GPIO J2] --->  |
+| [SW2 Reset] [DS1813]    82C55 (U9)      SRAM (U8)                             |
+| [74HCT14]               16C550 (U10)    74HCT273 (U12) [DE-9 RS-232 J3] --->  |
+| [X1 4MHz] [X2 1.84MHz]  74HCT139/32     74HCT138/MAX232                       |
+| [H3] [J5 50-Pin Expansion Hood/Pins Overhang Bottom]                     [H4] |
 +-------------------------------------------------------------------------------+
-  <--- LEFT EDGE: POWER & RESET --->                  <--- RIGHT / TOP-RIGHT: I/O --->
+       \___________________  _______________________/
+                           \/  (Extends past Y=100mm)
 ```
 
-- **Board Orientation & Form Factor:** Standard Eurocard format: **160.000 mm (Width) × 100.000 mm (Height)** in landscape/horizontal orientation.
-- **Component Placement Orientation:**
-  - All DIP ICs, sockets, and discrete components placed **horizontally** (Pin 1 to the left).
-  - All silkscreen reference designators and text oriented horizontally (left-to-right) for readability on a lab bench.
-- **Desk Mounting:** Standard **3.200 mm diameter mounting holes** in **all 4 corners** with generous **6.500 mm diameter keep-outs** for M3 standoffs/screws.
-- **Left Edge (Power & Control Zone):** DC barrel jack (5.5 mm × 2.1 mm), power switch, 3.0 mm Green LED, Reset switch & DS1813, TO-220 7805 regulator with heatsink clearance.
-- **Right Edge / Top-Right (User & Lab I/O Zone):** 26-pin (13×2) horizontal 2.54 mm pitch GPIO header, DE-9 Male RS-232, 6-pin 2.54 mm pitch TTL serial header.
-- **PCB Routing & Net Classes (For FreeRouting & KiCad - All Metric):**
-  - **Signal Net Trace Width:** **0.1000 mm**.
-  - **Power Net Trace Width:** **0.3000 mm** (3× signal width).
-  - **Clearance (Trace-to-Trace, Trace-to-Pad):** **0.1270 mm**.
-  - **Via Size:** **0.800 mm Pad Diameter / 0.400 mm Drill Diameter**.
-  - **Component Through-Hole Annular Rings:** **$\ge 0.500$ mm** for novice soldering durability.
-  - Ground plane pour on top/bottom layers (`F.Cu` and `B.Cu`) after FreeRouting completes.
+- **Board Outline (`Edge.Cuts`):** Standard Eurocard **160.000 mm (Width) × 100.000 mm (Height)** using **board-relative coordinates `(0.0, 0.0)` to `(160.0, 100.0)`** for all placement/overhang specifications, centered at **`X = 200.0 mm, Y = 150.0 mm`** on the KiCad A3 drawing sheet (sheet corners `(120.0, 100.0)` to `(280.0, 200.0)`), completely clear of the lower-right title/data block and sheet boundaries.
+- **Placement Coordinate Policy (Unlocked):** Exact `(X, Y)` component placement coordinates are intentionally **not locked** prior to schematic capture and interactive KiCad routing. Placement must satisfy the zone, clearance, overhang, and grid constraints below:
+  - **Grid Alignment:** Footprint pins aligned to **2.540 mm / 1.270 mm** metric grid with non-overlapping footprints and routing corridors between ICs.
+  - **Component Orientation:** All DIP ICs, sockets, and axial/discrete parts oriented horizontally (Pin 1 to the left) with left-to-right silkscreen text (exception: the right-edge `J4`/`J3` exclusive-serial warning runs vertically along the connector corridor so it stays clear of `U7`).
+  - **Desk Mounting:** 4 corner **3.200 mm** mounting holes (`H1`–`H4`) with **6.500 mm** keep-outs for M3 standoffs.
+  - **Top-Left Power & Thermal Zone:** `J1` barrel jack at top-left, `SW1` immediately adjacent below `J1`, and horizontal `LM7805` (`U1`, `Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown`) + `HS1` (`Mechanical:Heatsink`, `Heatsink:Heatsink_AAVID_TV5G_TO220_Horizontal` courtyard/silkscreen footprint aligned horizontally on `U1`) tucked near the top-left corner away from operator reach near I/O ports.
+  - **Right-Edge Connector Overhang (`J4`, `J2`, `J3`):** All three right-edge connectors are horizontal right-angle parts positioned with their solder pads inside the board while their plastic hoods, shells, and external mating pins **extend past the board-relative `X = 160.0 mm` right PCB boundary**.
+  - **Bottom-Edge Connector Overhang (`J5`):** Positioned as far left along the bottom PCB edge as possible without overlapping the lower-left M3 mounting hole (`H3` and its `6.500 mm` keep-out), with its solder pads inside the board and its **shrouded hood and external mating pins extending past the board-relative `Y = 100.0 mm` bottom PCB boundary**.
+- **PCB Routing & Net Classes (For FreeRouting & KiCad — All Metric):**
+  - **Signal Net Trace Width:** **0.2000 mm**
+  - **Power Net Trace Width:** **0.5000 mm**
+  - **Clearance (Trace-to-Trace, Trace-to-Pad):** **0.1270 mm** (JLCPCB 5-mil 2-layer minimum)
+  - **Via Size:** **0.800 mm Pad Diameter / 0.400 mm Drill Diameter**
+  - **Component Through-Hole Annular Rings:** **$\ge 0.500$ mm** for novice soldering durability
+  - **Copper Pours:** Solid `GND` pours on `F.Cu` and `B.Cu` after FreeRouting completes.
 
 ---
 
 ## 5. Fabrication & EDA Toolchain Specifications
 
 ### 5.1 EDA & Autorouting Workflow
-- **EDA Suite:** **KiCad 9** on Debian Linux 13 (amd64) configured exclusively with **Metric (mm)** display and grid settings.
+- **EDA Suite:** **KiCad 9** on Debian Linux 13 (amd64) configured exclusively with Metric (mm) settings.
 - **Symbol & Footprint Library Policy:**
-  - **Priority:** Strictly utilize **built-in KiCad 9 standard symbols and footprints** for all components whenever possible.
-  - **Notification Mandate:** Any component that cannot use a standard built-in symbol or footprint must be explicitly flagged and reported to the user.
-  - **Power Switch (`SW1`):** Identified as the primary candidate requiring a dedicated custom footprint (or verification against built-in `Button_Switch_THT:SW_Slide_1P2T_CK_OS102011MS2Q` / `EG1218`). If a custom footprint is required, it will be stored locally in the project repository in a local `edu_sbc.pretty` library.
-  - All ICs, DIP sockets, resistors, capacitors, diodes, LEDs, barrel jack, DE-9, IDC headers, and test points map 100% to KiCad 9 standard built-in libraries (`Package_DIP`, `Connector_IDC`, `Connector_Dsub`, `Connector_BarrelJack`, `Button_Switch_THT`, `Package_TO_SOT_THT`, `Resistor_THT`, `Capacitor_THT`, `Diode_THT`, `LED_THT`, `TestPoint`).
-- **Autorouter:** **FreeRouting 2.5.0**:
-  - Export: KiCad 9 PCB Editor $\to$ `File` $\to$ `Export` $\to$ `Specctra DSN...` (`edu_sbc.dsn`).
-  - Route: FreeRouting 2.5.0 imports `edu_sbc.dsn`, routes 2 layers (`F.Cu`, `B.Cu`) respecting Metric Net Classes (0.1000 mm / 0.3000 mm) and Keepout Zones, and writes `edu_sbc.ses`.
-  - Import: KiCad 9 PCB Editor $\to$ `File` $\to$ `Import` $\to$ `Specctra Session...` (`edu_sbc.ses`).
-  - Post-Route: Add solid Ground Copper Pours on Top and Bottom layers, run DRC.
+  - **100% Built-in Schematic Symbols:** Every active IC (including `U12` `74xx:74LS273`, `U13`/`U14` `74xx:74LS32`), DIP socket, connector (`J1`–`J5`), passive, and test point uses standard built-in KiCad 9 symbols.
+  - **Documented Custom Footprint Exception (`SW1`):** `SW1` uses local footprint `edu_sbc:SW_Slide_Power_SPDT` (in `edu_sbc.pretty/`) for 4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads, and external `ON`/`OFF` silkscreen legends.
+- **Autorouter:** **FreeRouting 2.5.0** (`edu_sbc.dsn` $\to$ `edu_sbc.ses` $\to$ KiCad import + `GND` pours + DRC).
 
 ### 5.2 JLCPCB Manufacturing Parameters (Metric)
-- **Board Type:** Standard 2-Layer Rigid PCB.
-- **Dimensions:** **160.000 mm × 100.000 mm** (Standard Eurocard).
-- **Base Material:** Standard FR-4 (TG130–140).
-- **PCB Thickness:** **1.600 mm** (common standard thickness).
-- **Copper Weight:** Standard **35 µm** (1 oz) outer layers (`F.Cu` and `B.Cu`).
-- **Soldermask Color:** **Green** (both sides).
-- **Silkscreen Color:** **White** on **Front (`F.Silkscreen`) and Back (`B.Silkscreen`)**.
-- **Surface Finish:** Standard HASL (with lead or lead-free / RoHS).
-- **Minimum Drill / Annular Ring:** Fully compliant with JLCPCB standard capabilities ($>0.300$ mm drill, $>0.130$ mm annular ring).
+- **Board Type:** Standard 2-Layer Rigid PCB, **160.000 mm × 100.000 mm**, FR-4 (TG130–140), **1.600 mm** thickness, **35 µm (1 oz)** copper, **Green** soldermask, **White** silkscreen (`F.Silkscreen` & `B.Silkscreen`), HASL finish.
 
 ---
 
-## 6. Subsystem Assembly & Verification Flow (Multi-Session Labs)
-Students build and verify the computer across 6 structured lab sessions:
-1. **Lab 1 — Power Supply, Protection & Indicator:** Solder DC barrel jack, power switch, reverse protection diode, input bulk/bypass caps, 7805 regulator with heatsink and capacitors, and 3.0 mm Green LED. *Test: Verify clean +5.0V with DMM before installing any sockets.*
-2. **Lab 2 — Reset Supervisor & Dual Oscillators:** Solder DS1813 supervisor, reset button, 74HCT14 inverter socket, 4.0000 MHz CPU oscillator socket, and 1.8432 MHz UART oscillator socket. *Test: Insert ICs/oscillators and verify reset pulse and both clock square waves on oscilloscope.*
-3. **Lab 3 — CPU Core & "Free-Run" Verification:** Solder Z80 socket, pull-up resistor network (SIP), bypass cap, and test point loops. *Test: Insert Z80, tie data bus to `0x00` (NOP instructions), observe A0-A15 counting on scope/logic analyzer.*
-4. **Lab 4 — Address Decoding & Memory:** Solder 74HCT138/139 decoder sockets, SRAM socket, ROM universal socket, bypass caps, and `JP_ROM_TYPE` / `JP_ROM_WP` jumpers. *Test: Read test program from ROM, verify RAM read/write cycles.*
-5. **Lab 5 — Parallel I/O (8255 PPI):** Solder 8255 socket, bypass cap, 26-pin (13×2) horizontal 2.54 mm pitch GPIO box header, and `JP_GPIO_PWR` jumper. *Test: Run simple LED chaser test on Port A, B, and C.*
-6. **Lab 6 — Serial Subsystem (16550 & MAX232):** Solder 16550 UART socket, MAX232 socket, bypass caps, DE-9 male connector (with RX, TX, CTS, RTS, GND), TTL header with isolation resistors, and `JP_INT` jumper. *Test:*
-   - *Part A (Polling):* Jumper removed; verify interactive console using polled status.
-   - *Part B (Interrupts):* Install `JP_INT` jumper; verify interrupt service routine on incoming serial data.
+## 6. Subsystem Assembly & Verification Flow (Nine-Lab Curriculum)
+1. **Lab 1 — Power Supply, Protection & Indicator (45 min):** Assemble and verify the +5.0V linear power stage before soldering any logic IC sockets.
+2. **Lab 2 — Reset Supervisor & Dual Oscillators (45 min):** Build the supervisory reset generator and independent 4.0000 MHz CPU / 1.8432 MHz UART clock sources.
+3. **Lab 3 — CPU Core & Free-Run Verification (60 min):** Solder the Z80 DIP-40 socket and verify deterministic opcode fetching using the classic NOP free-run test.
+4. **Lab 4 — Address Decoding & Memory Subsystem (60 min):** Assemble the 64KB memory map ($0000–$7FFF ROM, $8000–$FFFF RAM) and verify instruction execution from EEPROM.
+5. **Lab 5 — Parallel I/O (82C55 PPI) (50 min):** Configure the 82C55 Programmable Peripheral Interface and drive external LEDs through the 26-pin horizontal box header.
+6. **Lab 6 — Serial Communications (16C550 & MAX232) (60 min):** Bring up 115200 bps 8N1 serial console over either J4 (FTDI TTL) or J3 (DE-9 RS-232), then enable hardware interrupts via JP4.
+7. **Lab 7 — Configuration Latch & Device Shadowing (50 min):** Verify that U12 (74HCT273) initializes all outputs to 0 on reset (enabling all onboard devices) and selectively disables ROM or I/O under Z80 program control.
+8. **Lab 8 — 50-Pin Expansion Bus Interfacing (60 min):** Assemble the 50-pin horizontal hooded expansion connector (J5) and interface an external prototype card using spare decoded selects and latch outputs.
+9. **Lab 9 — External Z80 CPU Bus Arbitration & Interlock (50 min):** Assemble the `Q1` (`2N3904`), `R5`, `R6`, `C25` open-collector `~{BUSREQ}` driver and `U3`/`U14D` `EXT_BUS_GRANT` interlock logic, and verify bidirectional bus handover between the onboard Z80 and an external Z80 CPU on `J5`.
 
 ---
 
 ## 7. Session Change Log
-- **2026-11-19 (Session 1 - Kickoff):** Initialized project repository and established "comprehension before CAD" principle.
-- **2026-11-19 (Session 1 - Architecture Defined):** Confirmed Z80 CPU, 32KB ROM / 32KB RAM, 8255 PPI, 16550 UART, 9-15V input with 7805 and 3mm green LED, reset supervisor, and 160x100mm Eurocard format.
-- **2026-11-19 (Session 1 - Detailed Specifications Confirmed):**
-  - Confirmed 4.0000 MHz TTL CPU oscillator and 1.8432 MHz TTL UART oscillator.
-  - Confirmed 26-pin horizontal/right-angle box header for GPIO.
-  - Confirmed omission of DIN 41612 connector (standalone benchtop board).
-  - Confirmed universal 28-pin ROM socket configuration with 3-pin write-protect jumper.
-  - Confirmed 74HCT138 I/O decode ($00-$03 for 8255, $08-$0F for 16550).
-- **2026-11-19 (Session 1 - Final Clarifications Confirmed):**
-  - Standard DE-9 male connector with DTE pinout.
-  - Onboard power switch after barrel jack.
-  - Dedicated scope test point loops for GND, +5V, clocks, reset, and bus strobes.
-  - DS1813-5+ reset supervisor in TO-92 footprint.
-  - Reset inversion stage (74HCT14) for active-HIGH 8255 and 16550 reset inputs.
-- **2026-11-19 (Session 1 - Ergonomics, Sockets & Desk Mounting):**
-  - Mandated comprehensive IC and oscillator socketing for beginner lab assembly protection.
-  - Established physical layout: Left edge for Power/Switch/LED/Reset; Right/Top-Right edge for DE-9/GPIO/TTL.
-  - Added 4-corner mounting holes for securing the board to a lab desk.
-- **2026-11-19 (Session 1 - Power Integrity & Decoupling Mandates):**
-  - Formulated strict decoupling rules: dedicated 100nF ceramic bypass capacitor placed as close to $V_{CC}$ as practical for every active device.
-  - Formulated DC input protection: reverse Schottky diode, input bulk electrolytic cap, and input bypass ceramic cap.
-  - Defined voltage regulator stability network: dedicated input and output capacitor pairs plus reverse discharge diode.
-- **2026-11-19 (Session 1 - Orientation, Contention Protection, Trace Widths & Local Storage):**
-  - Established horizontal PCB orientation (160×100 mm) with horizontal component placement and text for lab bench readability.
-  - Added series isolation resistors between MAX232 and TTL serial header to prevent bus contention.
-  - Formally specified Net Classes: **0.1000 mm** for signals, **0.3000 mm** (3×) for power nets.
-  - Documented strict local retention policy: all datasheets and project files to remain locally in the working directory on the user's PC.
-- **2026-11-19 (Session 1 - Polling Model, Logic Family & Pin Termination Rules):**
-  - Mandated **74HCT (TTL-level CMOS)** logic family for all glue logic to guarantee voltage threshold compatibility with Z80/PPI/UART.
-  - Formulated strict unused pin termination: all unused active-low inputs pulled HIGH via 10kΩ; all unused active-high inputs tied to GROUND (zero floating CMOS pins).
-- **2026-11-19 (Session 1 - Interrupt Jumper Specification):**
-  - Added 2-pin `JP_INT` jumper between inverted UART interrupt line and Z80 `/INT` pin.
-  - Dedicated 10kΩ pull-up resistor directly on the Z80 `/INT` line ensures it remains safely pulled HIGH (non-floating) when the jumper is removed for polling-only labs.
-- **2026-11-19 (Session 1 - Bussed Resistor Network Policy):**
-  - Mandated common-bus SIP resistor networks (e.g., Bourns 4600X series) whenever $\ge 4$ common-value resistors share a common rail.
-- **2026-11-19 (Session 1 - Toolchain & JLCPCB Fabrication Parameters):**
-  - Documented KiCad 9 on Debian Linux 13 (amd64) and FreeRouting 2.5.0 DSN/SES workflow.
-  - Specified JLCPCB fabrication: 1.6 mm thickness, FR-4 material, 1 oz copper, Green soldermask, White silkscreen (Front and Back).
-  - Defined DRC rules and via dimensions (0.800 mm pad / 0.400 mm drill) matching FreeRouting and JLCPCB.
-- **2026-11-19 (Session 1 - Schematic & PCB Drafting Quality Standards):**
-  - Zero-overlap mandate for all schematic symbols, text, wires, footprints, pads, and silkscreen text.
-  - 100% net labeling requirement across all schematic sheets.
-  - Elimination of ambiguous 4-way cross-junctions; explicit staggered T-junctions only.
-  - "Installed-Readability" mandate: Reference designator, component value, and orientation markings placed on `F.Silk` outside footprint outlines so components are identifiable even after sockets and ICs are installed.
-- **2026-11-19 (Session 1 - Specification Validation & Audit Alignment):**
-  - Resolved universal ROM socket ambiguity with separate `JP_ROM_TYPE` (27C256 vs 28C256) and `JP_ROM_WP` (Write-Protect) jumpers, preventing $A14$ short circuits.
-  - Confirmed 5-wire RS-232 hardware handshaking (`RXD`, `TXD`, `CTS`, `RTS`, `GND`) with remaining DE-9 pins left open.
-  - Formalized 26-pin (13×2) horizontal GPIO header pinout with odd/even Port A / Port B interleaving.
-  - Confirmed TO-220 footprint heatsink clearance for safe 15V thermal dissipation.
-- **2026-11-19 (Session 1 - Strict Metric Measurement Mandate):**
-  - Mandated 100% Metric (SI: mm / µm) units across all board dimensions, trace widths, clearances, drills, component pitches (2.540 mm / 15.240 mm), and silkscreen text heights.
-- **2026-11-19 (Session 1 - KiCad 9 Project Creation):**
-  - Generated `edu_sbc.kicad_pro` with metric design rules, JLCPCB 2-layer constraints, FreeRouting DSN export configuration, and Net Classes (`Default`: 0.100 mm / `Signal`: 0.100 mm / `Power`: 0.300 mm, clearance 0.127 mm, via 0.800/0.400 mm).
-- **2026-11-19 (Session 1 - Complete Schematic Capture):**
-  - Created root schematic `edu_sbc.kicad_sch` with hierarchical architecture linking subsystem sheets (`01_Power_Clock`, `02_CPU_Z80`, `03_Address_Decode`, `04_Memory`, `05_Serial_UART`, and subsequently `06_Parallel_IO`).
-  - Implemented `01_Power_Clock.kicad_sch` (Barrel jack, reverse diode, bulk/bypass caps, 7805 regulator with heatsink, 3mm green LED, DS1813-5+ reset supervisor, 74HCT14 inverter, dual 4MHz/1.8432MHz TTL canned oscillators, test point loops TP1-TP6).
-  - Implemented `02_CPU_Z80.kicad_sch` (Z80 CMOS CPU, SIP-6 10k resistor network pull-up, full address A0-A15 and data D0-D7 bus breakouts, test point loops TP7-TP13).
-  - Implemented `03_Address_Decode.kicad_sch` and `04_Memory.kicad_sch` (74HCT139/138 address decoding with /MREQ, /IORQ, and /M1 gating; 28-pin universal ROM socket with JP_ROM_TYPE and JP_ROM_WP jumpers; 62256 32KB SRAM).
-  - Implemented `05_Serial_UART.kicad_sch` (16C550 UART, MAX232, 5-wire DE-9 male connector with RTS/CTS, 6-pin TTL serial header, 1k contention isolation resistors, JP_INT interrupt jumper).
-  - Enforced 100% net labeling, zero symbol/text overlap, and strict metric pin pitches across all sheets.
-- **2026-11-19 (Session 1 - Hardware Ecosystem Alignment: DTECH Cable & QAWA Adapter):**
-  - Explicitly mapped `J4` 6-pin TTL header to the DTECH FT232RL 6-pin female socket cable (Pin 1 GND, Pin 2 CTS, Pin 3 VCC, Pin 4 TXD, Pin 5 RXD, Pin 6 RTS).
-  - Explicitly specified standard AC/DC wall adapter: Qualtek `QAWA-24-12-US01` (12V DC, 2A, 5.5mm OD x 2.1mm ID center-positive barrel plug, DigiKey MPN QAWA-24-12-US01).
-- **2026-11-19 (Session 1 - Exclusive Serial Port Mandate & Silkscreen Warning):**
-  - Mandated prominent schematic text and PCB silkscreen warning at `J3` / `J4`: operator can connect either TTL Serial or DE-9 RS-232, but never both simultaneously. Silkscreen text: `CONNECT EITHER TTL (J4) OR RS-232 (J3) - NOT BOTH`.
-- **2026-11-19 (Session 1 - Power Slide Switch Option B & Custom Footprint Creation):**
-  - Confirmed Option B (Power slide switch rated 1A–4A @ 28VDC/125VAC).
-  - Created local KiCad footprint library `edu_sbc.pretty` and configured `fp-lib-table`.
-  - Created custom footprint `SW_Slide_Power_SPDT.kicad_mod` (4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads with 0.55 mm annular ring, with explicit `ON` and `OFF` silkscreen legends placed outside the body).
-- **2026-11-19 (Session 1 - Complete Bill of Materials Generation):**
-  - Created detailed Markdown Bill of Materials `BOM.md` grouped across the 6 lab sessions with exact manufacturer part numbers, descriptions, footprints, and DigiKey order codes.
-  - Created uploadable spreadsheet `BOM.csv` for bulk ordering on DigiKey or Mouser.
-  - Sockets provided for 100% of ICs and oscillators; hardware flow control and wall adapter accessories included.
-- **2026-11-19 (Session 1 - KiCad 9 PCB Layout Initialization):**
-  - Created `edu_sbc.kicad_pcb` with standard Eurocard 160.000 mm × 100.000 mm board boundary on `Edge.Cuts`.
-  - Placed 4 corner M3 mounting holes (3.2 mm drill, 6.5 mm keepout) at 5.0 mm edge offsets.
-  - Established physical floorplan: Left edge Power & Reset zone, Center Computing/Memory core (horizontal DIP IC orientation), Right edge I/O zone (26-pin horizontal GPIO, DE-9 male, 6-pin horizontal TTL).
-  - Placed prominent warning silkscreen at J3/J4: `CONNECT EITHER TTL (J4) OR RS-232 (J3) - DO NOT CONNECT BOTH`.
-  - Configured 2-layer JLCPCB stackup (1.6 mm FR-4, 35 µm copper, green soldermask, white silkscreen) and Net Classes (0.100 mm signal, 0.300 mm power, 0.127 mm clearance, 0.8/0.4 mm vias).
-- **2026-11-19 (Session 1 - KiCad 9 Built-In Symbol & Footprint Policy):**
-  - Established strict priority for built-in KiCad 9 symbols and footprints across all ICs, DIP sockets, passives, connectors, and test points.
-  - Mandated explicit notification for any part requiring custom assets; identified Power Switch (`SW1`) as the candidate for custom footprint evaluation.
-- **2026-11-21 (Target Environment Clarification & BOM Serial Cable Addition):**
-  - Clarified target PC host environment specification to Debian Linux 13 (amd64) (correcting previous typo of Debian Linux 9).
-  - Added DTECH 10 ft USB to RS232 DB9 Female FTDI serial adapter cable to `BOM.md` and `BOM.csv` (Item `EXT_RS232`) for direct PC connection to the DE-9 RS-232 serial interface (`J3`).
-- **2026-11-21 (Schematic ERC Cleanup & Zero-Violation Compliance):**
-  - Resolved all 9 ERC violations in `01_Power_Clock.kicad_sch`: removed dangling unconnected wire stubs and isolated internal power labels.
-  - Retained all primary global labels (`+5V`, `GND`, `nRESET`, `RESET_HIGH`, `UART_INTR`, `nUART_INT`, `CPU_CLK`, `UART_CLK`) and architectural notes.
-  - Re-ran KiCad 9 ERC check across the full hierarchical schematic: verified 0 errors, 0 warnings.
-- **2026-11-22 (KiCad 9 Schematic Syntax Fixes, 06_Parallel_IO Sheet & v4 Bundle):**
-  - Diagnosed KiCad 9 schematic load errors in `edu_sbc_schematics.zip`: literal newline characters inside double-quoted `(text "...")` blocks in `edu_sbc.kicad_sch` (lines 195–196) and `01_Power_Clock.kicad_sch` (lines 3380–3383), and invalid `(shape power_in)` / `(shape power_out)` tokens on `(global_label ...)` elements across sub-sheets (which only accept `input`, `output`, `bidirectional`, `tri_state`, or `passive`).
-  - Patched quoted multi-line strings to escaped `\n` sequences and normalized `(global_label ...)` shapes across the schematics while preserving symbol pins, wires, and layout alignment.
-  - Added the missing Parallel I/O schematic `06_Parallel_IO.kicad_sch` (`U9` `CP82C55A-5Z` DIP-40, `C15` 100nF bypass capacitor, `J2` 26-pin horizontal box header with odd/even `PA0`–`PA7` / `PB0`–`PB7` interleaving, `PC0`–`PC7`, `GND`, and `GPIO_PWR_SELECT`, `JP3` 1x3 power jumper, and `PWR_FLAG` symbols on `+5V` and `GND`) and registered it as a hierarchical sheet in `edu_sbc.kicad_sch` (`00000000-0000-0000-0000-000065060000`) clear of the A3 title block.
-  - Documented external accessories (`Qualtek QAWA-24-12-US01`, `DTECH DT-9008`, `DTECH DT-5002A`) as schematic/PCB notes rather than BOM schematic symbols, and packaged the 7-file schematic set into `edu_sbc_schematics-v4.zip`.
-- **2026-11-22 (PCB Layout Load Error Fix in `edu_sbc.kicad_pcb`):**
-  - Diagnosed KiCad 9 PCB load error (`Expecting '(' in .../edu_sbc.kicad_pcb, line 236, offset 2`) caused by unsupported `;;` comment lines in `.kicad_pcb` S-expression syntax.
-  - Removed the `;;` comment lines in `edu_sbc.kicad_pcb` and updated `TO_DO.md` to mark PCB layout load errors resolved.
-- **2026-11-22 (Schematic Hierarchy Alignment in `DESIGN_DECISIONS.md`):**
-  - Updated `DESIGN_DECISIONS.md` to explicitly document the current 6-sheet hierarchical structure (`01_Power_Clock`, `02_CPU_Z80`, `03_Address_Decode`, `04_Memory`, `05_Serial_UART`, `06_Parallel_IO`) registered in `edu_sbc.kicad_pro` and `edu_sbc.kicad_sch`, including the `06_Parallel_IO.kicad_sch` (`U9` `CP82C55A-5Z`, `J2`, `JP3`, `C15`) and `05_Serial_UART.kicad_sch` (`U10` `TL16C550CN`, `U11` `MAX232CPE+`, `J3`, `J4`, `JP3`/`JP4`) details.
+- **2026-11-19 (Session 1):** Initialized EduSBC specification, Z80/82C55/16C550/ROM/SRAM architecture, metric Net Classes, `SW1` custom footprint, DTECH `DT-9008` & Qualtek `QAWA-24-12-US01` ecosystem, "Installed Readability" rules, and initial 6-lab BOM/schematic structure.
+- **2026-11-21:** Confirmed Debian Linux 13 (amd64) host, added DTECH `DT-5002A` USB-to-RS232 cable, and cleared all schematic ERC errors/warnings.
+- **2026-11-22:** Added `06_Parallel_IO.kicad_sch` (`U9`, `J2`, `JP3`), normalized KiCad 9 schematic/PCB S-expressions, and cleaned `edu_sbc.kicad_pcb` syntax errors.
+- **2026-11-26 (TO_DO Integration & Specification Review):**
+  - Added `07_Expansion_Bus.kicad_sch` and 50-pin odd/even horizontal hooded expansion connector `J5` with reversible outer `+5V`/`GND` pins (`1, 2, 49, 50`) and Pin 29 assigned to `/UART_OUT2`.
+  - Added `U12` (`SN74HCT273N`) 8-bit configuration latch (`$10–$17`) and `U13` (`SN74HCT32N`) chip-select qualifier (`/ROM_CS`, `/RAM_CS`, `/PIO_CS`, `/SIO_CS`), clocked via unused `U5B` (`74HCT139`) + spare inverter in `U3` (`74HCT14`) with zero extra ICs.
+  - Tied `U6` (`74HCT138`) `/G2B` to `A7` so onboard I/O decodes strictly within `$00–$7F`, reserving `$80–$FF` for `J5` expansion cards.
+  - Updated layout zone & overhang rules: `J1`, `SW1`, and `LM7805` + `HS1` in top-left corner; `J4`, `J2`, `J3` overhanging past right edge (`X = 160.0 mm`); `J5` overhanging past bottom edge (`Y = 100.0 mm`); exact `(X, Y)` coordinates kept unlocked prior to routing.
+  - Added Labs 7 and 8 to curriculum and fixed DIP socket total in `COMPONENTS.md` to **13 sockets**.
+- **2026-11-27 (Pre-KiCad Consistency & Ambiguity Resolution):**
+  - Updated PCB net classes to **0.2000 mm** signal trace width and **0.5000 mm** power trace width.
+  - Changed `MAX232N` (`U11`) charge-pump capacitors (`C18–C21`) to **1.0 µF 50V** ceramic.
+  - Simplified `U12` (`74HCT273`) clocking to connect `U5B 2Y0` (`~{CFG_WR}`) directly to `CLK` (latching on `/WR` rising edge without `U3` inversion).
+  - Confirmed `HS1` heatsink is mechanical-only (combined with `U1` on PCB), adopted board-relative coordinates `(0.0, 0.0)`–`(160.0, 100.0)` for edge overhang specs, standardized KiCad `~{SIGNAL}` net naming, updated `EXT_RS232` to `DTECH DT-5002B`, and updated `README.md` to note KiCad project files are pending generation.
+- **2026-11-28 (Reverse-Safe 50-Pin Expansion Bus Redesign):**
+  - Re-architected `J5` (`07_Expansion_Bus`) using 180° mirror symmetry (`P ↔ 51 - P`) so reverse insertion on a powered backplane connects Power↔Power, Address↔Address, Data↔Data, Control Out↔Control Out, Control In↔Control In, and 74HCT↔74HCT with zero output-to-output contention.
+  - Moved symmetric `+5V`/`GND` pairs to mid-connector pins `(17, 18)` ↔ `(34, 33)` to minimize ground return distance.
+  - Prioritized CPU > Configuration > Chip Select > UART: sacrificed UART spare pins (`~{UART_OUT2}`, `~{UART_DTR}`, `~{UART_OUT1}`) to add `~{RFSH}` (100% Z80 CPU coverage) plus `CFG_Q0` (`ROM_DIS`) and `CFG_Q1` (`RAM_DIS`) for memory shadowing expansion, alongside `CFG_Q4–Q7` and `~{EXP_CS0–1}`.
+- **2026-11-29 (I/O Range Restriction `$00–$3F` via `U14`):**
+  - Added second `SN74HCT32N` (`U14`, DIP-14 socketed + `C24` 100 nF bypass, bringing total DIP sockets to **14**) with `U14A` driving `U6 /G2B = A6 + A7` (`A6 OR A7`), limiting onboard I/O strictly to `$00–$3F` (no `A6` mirroring) and reserving `$40–$FF` (192 ports) for `J5` expansion cards. Unused `U14B–U14D` inputs tied to `GND`.
+- **2026-11-30 (`CONFIG_LATCH.md` Integration & `$00–$1F` Compact I/O Decode):**
+  - Compacted all onboard SBC I/O into `$00–$0F` (16 ports): `U6 Y0` (`$00–$07`) = `16C550` UART, `U6 Y1` (`$08–$0F`) sub-decoded via `U5B` (`74HCT139`) into `2Y0` (`$08–$0B`) = `82C55` PPI and `2Y1` (`$0C–$0F`) = `U12` Config Latch.
+  - Restricted `U6` (`C = GND`) to `$00–$1F` via `D4, D5` (`1N5819`) + `R4` (`10 kΩ` pull-down) wired-OR on `U6` Pin 5 (`/G2B = A5 + A6 + A7`), moving `~{EXP_CS0}` to `U6 Y2` (`$10–$17`) and `~{EXP_CS1}` to `U6 Y3` (`$18–$1F`), and reserving `$20–$FF` (224 ports) for `J5`.
+  - Moved `U12` clock generation to `U14B` (`~{CFG_WR} = ~{CFG_CS} OR ~{WR}`) + `U14C` (`CFG_CLK = ~{CFG_WR} OR CFG_Q5`) so `CFG_Q5 = 1` locks `U12` until hardware `~{RESET}`.
+- **2026-12-01 (`BUS_Z80.md` Integration — External Z80 Bus Arbitration Interlock & Lab 9):**
+  - Disconnected `RN1` 10 kΩ pull-up from SBC Z80 `~{BUSREQ}` (marking `RN1` Pins 4–5 `no_connect`) and added open-collector inverter `Q1` (`2N3904` TO-92) with `R5` (`10 kΩ` base resistor), `C25` (`100 pF` base-to-GND), and `R6` (`1.0 kΩ` collector pull-up to `+5V`).
+  - Renamed `U12 CFG_Q4` to `BUSREQ_EXT`, inverted it via a spare `U3` (`74HCT14`) gate to `~{BUSREQ_EXT}`, ORed with SBC `~{BUSACK}` in `U14D` (`74HCT32`), and inverted via a second spare `U3` gate to drive `EXT_BUS_GRANT` on `J5` Pin 24.
+  - Added **Lab 9 (External Z80 CPU Bus Arbitration & Interlock)** to the curriculum and documented the `HALT` firmware best practice for handover back to the SBC Z80.
+  - Updated `J5` bottom-edge placement from bottom-center to as far left as possible without overlapping the lower-left mounting hole (`H3` and its `6.500 mm` keep-out).
+- **2026-12-01 (UART Self-Reset Capability):**
+  - Connected `U10` (`TL16C550CN`) Pin 31 `~{UART_OUT2}` to `~{RESET}` via `D6` (`1N5819` Schottky protection diode: cathode to `~{UART_OUT2}`, anode to `~{RESET}`) to enable software-triggered hardware reset without contention against `U2`/`SW2`. (`~{UART_DTR}` and `~{UART_OUT1}` remain `no_connect`.)
+- **2026-12-02 (UART `~{UART_OUT1}` Status LED):**
+  - Connected `U10` (`TL16C550CN`) Pin 34 `~{UART_OUT1}` to a 3.0 mm red diffused status LED (`D7`, cathode to `~{UART_OUT1}`, anode through `R7` `1.0 kΩ` to `+5V`) for software-controllable status/heartbeat indication (`MCR` bit 2 = `1` turns `D7` ON). (`~{UART_DTR}` remains `no_connect`.)
+- **2026-12-02 (Z80 CPU `~{HALT}` Status LED):**
+  - Connected `U4` (`Z84C0004PEG`) Pin 18 `~{HALT}` to a 3.0 mm red diffused LED (`D8`, cathode to `~{HALT}`, anode through `R8` `1.0 kΩ` to `+5V`) to indicate CPU `HALT` state (`~{HALT}` LOW turns `D8` ON).
+- **2026-12-03 (Horizontal `LM7805` + `HS1` Mounting):**
+  - Converted `U1` (`LM7805`) footprint from `Package_TO_SOT_THT:TO-220-3_Vertical` to `Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown` with `HS1` (`Aavid 577202B00000G`) mounted horizontally on `U1` (`Mechanical:Heatsink` + `Heatsink:Heatsink_AAVID_TV5G_TO220_Horizontal` courtyard/silkscreen footprint) for lower profile, mechanical rigidity, and guaranteed PCB keep-out clearance.
