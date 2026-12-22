@@ -1,12 +1,12 @@
 # Educational Single Board Computer (EduSBC) — Project Decisions & Specifications Record
 
 > **Overview & Quick Specs:** See [`README.md`](README.md) for project background, hardware summary, and repository layout.  
-> **Revision:** 1.7  
-> **Last Updated:** 2026-12-02  
+> **Revision:** 1.8  
+> **Last Updated:** 2026-12-14  
 > **License:** BSD 3-Clause License (`Copyright (c) 2026, lynchaj`) — see [`LICENSE`](LICENSE)  
 > **Repository:** https://github.com/lynchaj/edu_sbc  
-> **Target CAD Tool:** KiCad 9 on Debian Linux 13 (amd64)  
-> **Autorouter:** FreeRouting 2.5.0 (Specctra DSN / SES workflow)  
+> **Target CAD Tool:** KiCad 10 (10.0.8) on Debian Linux 13 (amd64)  
+> **Autorouter:** Freerouting 2.6.0 (Specctra DSN / SES workflow)  
 > **PCB Fabricator:** JLCPCB Standard 2-Layer Process  
 > **Measurement System:** **Strictly Metric (SI: mm / µm)**  
 > **Workspace Directory:** `/home/lynchaj/Documents/edu_sbc`
@@ -23,7 +23,7 @@
 ## 2. System Architecture & Hardware Specifications
 
 ### 2.0 Hierarchical Schematic Organization (7 Sheets)
-The KiCad 9 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **7 subsystem sheets** (`01_` through `07_`) plus top-level M3 mounting holes (`H1`–`H4`):
+The clean-slate KiCad 10 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **7 subsystem sheets** (`01_` through `07_`) plus top-level M3 mounting holes (`H1`–`H4`):
 
 | Sheet Name | Schematic File | UUID | Subsystem Scope |
 | :--- | :--- | :--- | :--- |
@@ -288,6 +288,51 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
 - **Installed Readability Mandate:** Reference designators, component values, Pin 1 dots, power polarity (`+`/`-`), jumper options (`WP`/`WE`, `VCC`/`GND`, `27C`/`28C`), switch states (`ON`/`OFF`), and `J5` corner pin labels must be positioned on `F.Silk` **outside component/socket outlines**.
 - Minimum silkscreen text height: **1.000 mm**, line width: **0.150 mm**.
 
+### 3.3 Multi-Unit Component Placement (Logic Gates, Op-Amps, Dual/Quad Packages)
+* **Vertical Stacking Only:** When placing multiple units of the same reference designator (e.g., U1A, U1B, U1C, U1D for 74xx logic or multi-channel op-amps), always stack them in a **single vertical column** (identical X-coordinate) rather than a horizontal row.
+* **Rationale:** Logic symbols have inputs on the left and outputs on the right, meaning net labels extend horizontally. Stacking units vertically isolates each unit's horizontal label plane and prevents text overlap without wasting horizontal canvas space.
+* **Vertical Pitch:** Space consecutive units vertically by at least **15.24 mm (600 mils)** to **20.32 mm (800 mils)** center-to-center (adjust based on gate height) so that Reference Designators (`U1A`), Unit Values (`74LS32`), and adjacent pin labels have clear vertical separation.
+* **Power Unit Placement:** Place the dedicated power unit (e.g., `U1E` or `U1G` containing VCC/GND) either at the very bottom of the vertical stack or grouped in a dedicated decoupling/power section at the top-left of the schematic sheet.
+* **Pin Stub & Label Clearance:** Extend horizontal wire stubs by at least **5.08 mm (200 mils)** from pins before attaching net labels to prevent labels from overlapping the component body or pin numbers.
+
+### 3.4 Vertically-Pinned Component Arrays (Decoupling Caps, Test Points, Pull-Ups)
+* **Horizontal Row Placement:** When grouping multiple components whose pins orient vertically (top/bottom)—such as decoupling/bypass capacitors, pull-up/pull-down resistors, or test points—always arrange them in a **single horizontal row** (identical Y-coordinate) rather than a vertical stack.
+* **Rationale:** Because pins, power symbols (`VCC`/`GND`), and net labels extend vertically above and below these parts, placing them side-by-side isolates their vertical text lanes, prevents label collisions, and forms a compact rectangular block.
+* **Horizontal Pitch:** Space consecutive components horizontally by at least **10.16 mm (400 mils)** to **12.70 mm (500 mils)** center-to-center so adjacent reference designators (`C1`, `C2`), component values (`100nF`), and vertical net labels have clear horizontal separation.
+* **Alignment & Power Rails:** Align all top pins to a shared Y-coordinate (connecting to a single horizontal `VCC` bus wire) and all bottom pins to a shared Y-coordinate (connecting to a single horizontal `GND` bus wire) rather than placing redundant individual power symbols on every component.
+* **Row Wrapping:** If an array exceeds **8 to 10 components**, wrap to a second horizontal row spaced at least **20.32 mm (800 mils)** vertically below the first row to maintain a balanced rectangular footprint.
+
+### 3.5 Schematic Layout, Grid & Spatial Integrity Standards
+To prevent symbol overlaps, text collisions, off-grid pin misalignment, and sheet-boundary exceedances during clean-slate KiCad 10 schematic generation, all schematic sheets must strictly adhere to the following binding spatial architecture rules:
+
+1. **Strict 2.54 mm (100 mil) Coordinate Grid:**
+   - All schematic symbols, power symbols (`+5V`, `GND`), hierarchical pins/labels, net labels, junction dots, and wire endpoints must be placed strictly on multiples of **2.54 mm (100 mils)**.
+   - **1.27 mm (50 mils)** is permitted *only* for fine Reference Designator or Value text field adjustments when needed to clear adjacent pins or labels.
+   - Arbitrary decimal coordinates (e.g., `100.0`, `105.0`) that drift off the KiCad pin grid and cause misaligned connections or diagonal wire jogs are **strictly prohibited**.
+
+2. **Safe Sheet Margins & Title-Block Exclusion Zone (A3 Standard):**
+   - **Target Sheet Size:** **A3 (420.00 mm × 297.00 mm)**, matching Section 2.0 and Section 4.
+   - **Minimum Sheet Margin:** Enforce a hard **15.24 mm (600 mil)** minimum margin inside all four sheet borders (`X_min = 15.24 mm`, `Y_min = 15.24 mm`, `X_max_raw = 404.76 mm`, `Y_max_raw = 281.76 mm`) so no symbol, label, or wire touches or crosses the drawing frame. Snapped inward to the 2.54 mm grid, the usable drawing area is **`(15.24, 15.24)` to `(403.86, 279.40)` mm**.
+   - **Title-Block Exclusion Zone:** Reserve at least **120 mm × 45 mm** in the bottom-right corner where **zero** components, labels, or wires may be placed. Snapped inward to the 2.54 mm grid, the exclusion zone is **`X >= 299.72 mm` AND `Y >= 251.46 mm`** (`(299.72, 251.46)` to `(420.00, 297.00)` mm, providing 120.28 mm × 45.54 mm clearance).
+
+3. **Hierarchical Sheet Partitioning:**
+   - Partition the design across the **7 hierarchical sub-sheets** defined in Section 2.0 (`01_Power_Clock` through `07_Expansion_Bus`) plus the top-level sheet (`edu_sbc.kicad_sch` with hierarchical sheet blocks and `H1`–`H4` mounting holes), rather than crowding the SBC onto a single dense sheet.
+   - Cap component density per sub-sheet so every functional block retains generous whitespace for labels, decoupling capacitors, and test points.
+
+4. **Zone-Based Bounding Boxes & Minimum Clearance:**
+   - Every functional circuit block on a sheet must be assigned an explicit, non-overlapping `(X_min, Y_min)` to `(X_max, Y_max)` coordinate zone prior to component placement.
+   - Enforce at least **15.24 mm (600 mils)** of open clearance between adjacent component groups, accounting for external pin stubs, Reference Designators, Value text, and Net Labels—not just symbol body outlines.
+
+5. **Short Wire Stubs & Net Labels (No Long Cross-Sheet Wires):**
+   - Routing long point-to-point wires across functional blocks is **prohibited**.
+   - Connect buses and inter-block signals using short **5.08 mm to 7.62 mm (200–300 mil)** wire stubs terminated with clearly oriented Net Labels or Hierarchical Labels so wires never cross over unrelated symbols or text.
+
+6. **Mandatory Post-Generation Spatial & ERC Verification Loop:**
+   - **Stage 1 — Spatial & Visual Verification:** Using the KiCad 10 MCP (`mixelpixx`), run automated spatial/coordinate checks (verifying 2.54 mm grid alignment, bounding-box separation, and A3 sheet/title-block bounds) and export schematic SVGs/renders for visual inspection.
+   - **Stage 2 — Electrical Rules Check (ERC):** Run KiCad 10 ERC (`run_erc`) across the entire hierarchy and resolve **all** errors and warnings before advancing to PCB layout.
+
+
+
 ---
 
 ## 4. Physical Layout Zones, Edge Overhangs & Metric Routing Rules
@@ -327,12 +372,16 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
 
 ## 5. Fabrication & EDA Toolchain Specifications
 
-### 5.1 EDA & Autorouting Workflow
-- **EDA Suite:** **KiCad 9** on Debian Linux 13 (amd64) configured exclusively with Metric (mm) settings.
+### 5.1 EDA & Autorouting Workflow (Clean-Slate MCP-Driven Toolchain)
+- **Clean-Slate KiCad 10 Rebuild Policy:** Because legacy KiCad 9 and Freerouting 2.5.0 files exhibited symbol/text overlaps, sheet-boundary exceedances, and library incompatibilities, no legacy `.kicad_sch` or `.kicad_pcb` files are migrated or patched. All schematics and PCB layouts are generated from scratch in **KiCad 10 (10.0.8)** from the verified Markdown specifications (`DESIGN_DECISIONS.md` and `COMPONENTS.md`).
+- **Standardized Toolchain Architecture:**
+  - **IDE / Agent Environment:** **Antigravity**
+  - **EDA Suite:** **KiCad 10 (10.0.8)** on Debian Linux 13 (amd64, Flatpak) configured exclusively with Metric (mm) settings, driven via **KiCad 10 MCP (`mixelpixx`)**.
+  - **Autorouter:** **Freerouting 2.6.0** driven via **Freerouting MCP** (`edu_sbc.dsn` $\to$ `edu_sbc.ses` $\to$ KiCad import + `GND` pours + DRC).
+  - **Why MCP-Native Generation:** Generating schematics and PCBs directly through `mixelpixx` KiCad 10 MCP enforces the 2.54 mm grid, non-overlapping bounding boxes, A3 margins, and verified KiCad 10 library identifiers programmatically on the first pass, followed by automated spatial/ERC verification (`run_erc`) before PCB layout.
 - **Symbol & Footprint Library Policy:**
-  - **100% Built-in Schematic Symbols:** Every active IC (including `U12` `74xx:74LS273`, `U13`/`U14` `74xx:74LS32`), DIP socket, connector (`J1`–`J5`), passive, and test point uses standard built-in KiCad 9 symbols.
+  - **100% Built-in KiCad 10 Symbols:** Every active IC (including `U4` `CPU:Z84C00xxP`, `U12` `74xx:74LS273`, `U13`/`U14` `74xx:74LS32`), connector (`J1`–`J5`), passive, power symbol (`power:+5V`, `power:GND`), and test point uses verified built-in KiCad 10 symbols.
   - **Documented Custom Footprint Exception (`SW1`):** `SW1` uses local footprint `edu_sbc:SW_Slide_Power_SPDT` (in `edu_sbc.pretty/`) for 4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads, and external `ON`/`OFF` silkscreen legends.
-- **Autorouter:** **FreeRouting 2.5.0** (`edu_sbc.dsn` $\to$ `edu_sbc.ses` $\to$ KiCad import + `GND` pours + DRC).
 
 ### 5.2 JLCPCB Manufacturing Parameters (Metric)
 - **Board Type:** Standard 2-Layer Rigid PCB, **160.000 mm × 100.000 mm**, FR-4 (TG130–140), **1.600 mm** thickness, **35 µm (1 oz)** copper, **Green** soldermask, **White** silkscreen (`F.Silkscreen` & `B.Silkscreen`), HASL finish.
@@ -390,3 +439,18 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
   - Connected `U4` (`Z84C0004PEG`) Pin 18 `~{HALT}` to a 3.0 mm red diffused LED (`D8`, cathode to `~{HALT}`, anode through `R8` `1.0 kΩ` to `+5V`) to indicate CPU `HALT` state (`~{HALT}` LOW turns `D8` ON).
 - **2026-12-03 (Horizontal `LM7805` + `HS1` Mounting):**
   - Converted `U1` (`LM7805`) footprint from `Package_TO_SOT_THT:TO-220-3_Vertical` to `Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown` with `HS1` (`Aavid 577202B00000G`) mounted horizontally on `U1` (`Mechanical:Heatsink` + `Heatsink:Heatsink_AAVID_TV5G_TO220_Horizontal` courtyard/silkscreen footprint) for lower profile, mechanical rigidity, and guaranteed PCB keep-out clearance.
+
+### 2.12 Schematic Layout, Linting & KiCad 9 Compatibility Technique
+- **KiCad 9 Format Enforcement:** All `.kicad_sch` files are maintained at `(version 20250114)` and `(generator_version "9.0")` for full compatibility with KiCad 9.0.2 (`kicad-cli`).
+- **Grid & Field Placement:** Components are snapped to the 1.27 mm schematic grid and verified with `lint_offgrid`, `lint_schematic_cosmetic`, and `suggest_schematic_declutter`. Reference and Value fields are auto-placed (`autoplace_schematic_fields`) across all 8 sheets (`edu_sbc.kicad_sch` and `01_`–`07_`) to prevent text/symbol collisions.
+- **Visual & ERC Verification:** Rendered SVGs are exported via `kicad-cli sch export svg` and checked alongside `kicad-cli sch erc`.
+
+
+---
+
+## 8. Lessons Learned (KiCad 10 & Freerouting 2.6.0)
+- **KiCad 10 Symbol Library Changes:** KiCad 10 removed `Z80CPU` from the built-in `CPU` library. Extracting `Z80CPU` into a project-local `edu_sbc.kicad_sym` registered in `sym-lib-table` (`edu_sbc:Z80CPU`) resolves `lib_symbol_issues` cleanly without external dependencies.
+- **Flatpak `kicad-cli` Path Isolation:** When running `kicad-cli` via Flatpak, `/tmp` inside the sandbox is isolated from the host `/tmp`. Always write ERC reports, SVGs, and PDFs into the project workspace (e.g., `exports/`).
+- **Title Block & Border Clearance:** Automated or scripted schematic generation can inadvertently place bottom-right logic gates (e.g., `U14B`/`U14D` on `03_Address_Decode`) inside the A4 title block or push sheet boxes (`04_Memory` on `edu_sbc.kicad_sch`) past the right border. Always run an SVG/PDF visual audit loop after generation.
+- **Test Point & Multi-Unit Gate Spacing:** Test points (`TP1`–`TP13`) and multi-unit logic gates (`U3A`–`U3F`, `U13`, `U14`) require explicit `Reference`/`Value` property offsets and generous spacing on a 1.27 mm (50 mil) grid to avoid overlapping net labels and symbol bodies.
+- **Freerouting 2.6.0 & `mixelpixx` KiCad MCP:** Both the standalone Freerouting 2.6.0 MCP server and `mixelpixx` KiCad MCP (`check_freerouting` with Temurin Java 25 JRE at `/opt/temurin-25-jre/bin/java`) are verified ready for `.dsn` $\to$ `.ses` autorouting.

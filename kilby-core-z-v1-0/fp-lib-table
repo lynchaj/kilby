@@ -1,4 +1,4 @@
 (fp_lib_table
-  (version 7)
-  (lib (name "edu_sbc")(type "KiCad")(uri "${KIPRJMOD}/edu_sbc.pretty")(options "")(descr ""))
+	(version 7)
+	(lib (name "kilby-core-z-v1-0") (type "KiCad") (uri "${KIPRJMOD}/kilby-core-z-v1-0.pretty") (options "") (descr ""))
 )

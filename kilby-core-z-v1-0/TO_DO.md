@@ -22,6 +22,7 @@
 - [x] Add 3.0 mm red status LED (`D7`) with `1.0 kΩ` current-limiting resistor (`R7`) to `+5V` connected to `U10` `~{UART_OUT1}` (Pin 34).
 - [x] Add 3.0 mm red HALT status LED (`D8`) with `1.0 kΩ` current-limiting resistor (`R8`) to `+5V` connected to Z80 CPU `U4` `~{HALT}` (Pin 18).
 - [x] Update DESIGN_DECISIONS with revised expansion bus pinout, design rationale, and reverse-install analysis.
+- [ ] Update inverter on UART_INT to single transistor open-collector instead of 74HCT14 TTL inverter.
 
 ## PCB layout
 - [x] Use built-in KiCAD footprints whenever possible and request clarification for exceptions such as input power switch (`SW1` = `edu_sbc:SW_Slide_Power_SPDT`).

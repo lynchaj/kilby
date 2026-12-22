@@ -1,7 +1,7 @@
 # Educational Single Board Computer (EduSBC)
 
-> **Status:** Specification Complete & Reviewed (Rev 1.7) — Ready for KiCad 9 Schematic & PCB Implementation  
-> **Last Updated:** 2026-12-02  
+> **Status:** KiCad 10 Schematic & PCB Implementation Active (Rev 1.8)  
+> **Last Updated:** 2026-12-14  
 > **License:** BSD 3-Clause License (`Copyright (c) 2026, lynchaj`)  
 > **Repository:** https://github.com/lynchaj/edu_sbc  
 > **Interactive Workbench:** [EduSBC Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app)  
@@ -19,26 +19,29 @@ EduSBC is an open, through-hole Single Board Computer designed to teach computer
 * **Serial I/O:** `TL16C550CN` UART (DIP-40 socketed) at I/O `$00–$07` with a horizontal DE-9 male RS-232 port (`J3`, MAX232, 5-wire handshaking), a horizontal 6-pin 2.54 mm TTL header (`J4`, DTECH `DT-9008` FT232RL compatible), software self-reset from `~{UART_OUT2}` to `~{RESET}` via `D6` (`1N5819` Schottky protection diode), and a software-controllable 3.0 mm red status LED (`D7` + `R7` `1.0 kΩ` to `+5V`) on `~{UART_OUT1}`. *Connect either TTL (`J4`) or RS-232 (`J3`), never both simultaneously.*
 * **50-Pin Reverse-Safe Expansion Bus (`J5`):** 50-pin (2×25) odd/even horizontal hooded expansion connector positioned as far left along the bottom PCB edge as possible without overlapping the lower-left mounting hole (`H3`), with the hood and external pins extending past the `Y = 100.0 mm` bottom PCB boundary. Uses 180° mirror symmetry (`P ↔ 51 - P`) with mid-connector `+5V`/`GND` pairs at `(17, 18)` ↔ `(34, 33)`, full 40-pin Z80 CPU coverage (including `~{RFSH}`), `CFG_Q0` (`ROM_DIS`), `CFG_Q1` (`RAM_DIS`), `EXT_BUS_GRANT` (Pin 24), `CFG_Q5–Q7`, and `~{EXP_CS0–1}` so reverse-insertion on a powered backplane causes zero output-to-output contention.
 * **Power & Reset:** 9–15 VDC horizontal barrel jack (`J1`, top-left), SPDT 4A power slide switch (`SW1`, adjacent below `J1`), reverse Schottky protection (`D1`), horizontal `LM7805` + `HS1` heatsink positioned near the top-left corner for low profile and thermal safety, 3.0 mm green power LED (`D3`), `DS1813-5+` reset supervisor (`U2`), and `74HCT14` inverter (`U3`).
-* **Form Factor & CAD:** 160.000 mm × 100.000 mm Eurocard (board-relative `(0.0, 0.0)` to `(160.0, 100.0)`, centered on the KiCad drawing sheet at `X=200.0 mm, Y=150.0 mm`), with right-edge overhangs past `X=160.0 mm` (`J4`/`J2`/`J3`) and bottom-edge overhang past `Y=100.0 mm` (`J5`). Designed in **KiCad 9** on **Debian Linux 13 (amd64)** with **FreeRouting 2.5.0** (Specctra DSN / SES workflow) for JLCPCB 2-layer fabrication.
+* **Form Factor & CAD:** 160.000 mm × 100.000 mm Eurocard (board-relative `(0.0, 0.0)` to `(160.0, 100.0)`, centered on the KiCad drawing sheet at `X=200.0 mm, Y=150.0 mm`), with right-edge overhangs past `X=160.0 mm` (`J4`/`J2`/`J3`) and bottom-edge overhang past `Y=100.0 mm` (`J5`). Designed in **KiCad 10 (10.0.8)** on **Debian Linux 13 (amd64)** with **Freerouting 2.6.0** (Specctra DSN / SES workflow via `mixelpixx` KiCad MCP & Freerouting MCP) for JLCPCB 2-layer fabrication.
 
 ## Repository Structure
 
 * **Existing Specification & Library Files:**
-  * `DESIGN_DECISIONS.md` — Full hardware architecture, 50-pin expansion bus pinout, drafting/routing rules, zone guidelines, and 9-lab curriculum.
-  * `COMPONENTS.md` — Complete Bill of Materials grouped across Labs 1–9 (with 14 DIP sockets and DigiKey/Mouser/Newark codes).
+  * [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) — Full hardware architecture, 50-pin expansion bus pinout, spatial/grid drafting rules, routing rules, and 9-lab curriculum.
+  * [`COMPONENTS.md`](COMPONENTS.md) — Complete Bill of Materials grouped across Labs 1–9 with verified KiCad 10 symbol/footprint identifiers, schematic sheet assignments, and distributor codes.
   * `TO_DO.md` and `LICENSE` — Active task checklist and BSD 3-Clause License.
   * `edu_sbc.pretty/` — Local footprint library (including `SW_Slide_Power_SPDT.kicad_mod`).
-* **Planned KiCad 9 Implementation Files *(not yet generated)*:**
-  * `edu_sbc.kicad_pro`, `edu_sbc.kicad_prl`, `fp-lib-table` — KiCad 9 project, local settings, and footprint library table.
+* **Clean-Slate KiCad 10 Implementation Files *(generated via MCP)*:**
+  * `edu_sbc.kicad_pro`, `edu_sbc.kicad_prl`, `sym-lib-table`, `fp-lib-table` — KiCad 10 project, local settings, and symbol/footprint library tables.
   * `edu_sbc.kicad_sch` and `01_*.kicad_sch` – `07_*.kicad_sch` — Hierarchical schematic sheets (including `07_Expansion_Bus.kicad_sch`).
   * `edu_sbc.kicad_pcb`, `edu_sbc-drc.rpt`, `BOM.csv` — 2-layer Eurocard PCB layout, DRC report, and exported BOM.
 
-## Getting Started & Workflow
+## Prerequisites, Toolchain & Workflow
 
-1. Open the interactive [EduSBC Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app) to explore the PCB layout zones, 74HCT273 latch & I/O decode simulator, 50-pin expansion connector pinout, and 9-lab student guide.
-2. Review `DESIGN_DECISIONS.md` for architecture constraints, metric design rules, and the nine-lab progressive assembly plan.
-3. Check `TO_DO.md` for remaining local datasheet downloads, symbol/footprint verification, and KiCad/FreeRouting execution tasks.
-4. Keep project files and datasheets stored locally in your working directory (default local workspace: `/home/lynchaj/Documents/edu_sbc`).
+* **Toolchain:** **Antigravity** + **KiCad 10 (10.0.8)** (via `mixelpixx` KiCad 10 MCP) + **Freerouting 2.6.0** (via Freerouting MCP) on Debian Linux 13 (amd64).
+* **Clean-Slate MCP Workflow:**
+  1. Open the interactive [EduSBC Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app) to explore the PCB layout zones, 74HCT273 latch & I/O decode simulator, 50-pin expansion connector pinout, and 9-lab student guide.
+  2. Review [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) and [`COMPONENTS.md`](COMPONENTS.md) for architecture constraints, 2.54 mm grid/spatial rules, and verified KiCad 10 library identifiers.
+  3. Generate the hierarchical KiCad 10 schematic (`edu_sbc.kicad_sch` + `01_`–`07_`) from [`COMPONENTS.md`](COMPONENTS.md) and [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) via `mixelpixx` KiCad 10 MCP, then run automated spatial checks and KiCad 10 ERC (`run_erc`) until zero errors/warnings remain.
+  4. Sync to PCB, place components, export Specctra DSN, autoroute via **Freerouting 2.6.0 MCP**, import SES, add `GND` copper pours, and run KiCad 10 DRC.
+  5. Keep all project files and datasheets stored locally in `/home/lynchaj/Documents/edu_sbc`.
 
 ## License
 
