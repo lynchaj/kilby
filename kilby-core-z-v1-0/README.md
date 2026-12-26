@@ -1,13 +1,13 @@
-# Educational Single Board Computer (EduSBC)
+# Kilby core-z-v1-0 Educational Computer System
 
 > **Status:** KiCad 10 Schematic & PCB Implementation Active (Rev 1.8)  
 > **Last Updated:** 2026-12-14  
 > **License:** BSD 3-Clause License (`Copyright (c) 2026, lynchaj`)  
-> **Repository:** https://github.com/lynchaj/edu_sbc  
-> **Interactive Workbench:** [EduSBC Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app)  
+> **Repository:** https://github.com/lynchaj/kilby  
+> **Interactive Workbench:** [Kilby Computer System Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app)  
 > **Measurement Standard:** Strictly Metric (SI: mm / µm)
 
-EduSBC is an open, through-hole Single Board Computer designed to teach computer fundamentals, digital logic, and microarchitecture to engineering and vocational students—assuming no prior soldering, digital logic, or assembly programming experience. Students assemble and verify the board progressively across **nine lab sessions**, moving from linear power bring-up and polled serial console I/O to interrupt-driven UART operation, dynamic memory/I/O shadowing via an 8-bit configuration latch, external hardware prototyping over a 50-pin expansion bus, and external Z80 CPU bus arbitration.
+Kilby is an open, through-hole Computer system designed to teach computer fundamentals, digital logic, and microarchitecture to engineering and vocational students—assuming no prior soldering, digital logic, or assembly programming experience. Students assemble and verify the board progressively across **nine lab sessions**, moving from linear power bring-up and polled serial console I/O to interrupt-driven UART operation, dynamic memory/I/O shadowing via an 8-bit configuration latch, external hardware prototyping over a 50-pin expansion bus, and external Z80 CPU bus arbitration.
 
 ## Key Hardware & Toolchain Summary
 
@@ -24,24 +24,25 @@ EduSBC is an open, through-hole Single Board Computer designed to teach computer
 ## Repository Structure
 
 * **Existing Specification & Library Files:**
-  * [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) — Full hardware architecture, 50-pin expansion bus pinout, spatial/grid drafting rules, routing rules, and 9-lab curriculum.
+  * [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) — Full hardware architecture, spatial/grid drafting rules, routing rules, and 9-lab curriculum.
+  * [`EXTERNAL_BUS.md`](EXTERNAL_BUS.md) — Standalone 50-pin `J5` expansion bus specification (pinout, reverse-install safety, and shared/wire-OR signal rules) for external board designs.
   * [`COMPONENTS.md`](COMPONENTS.md) — Complete Bill of Materials grouped across Labs 1–9 with verified KiCad 10 symbol/footprint identifiers, schematic sheet assignments, and distributor codes.
   * `TO_DO.md` and `LICENSE` — Active task checklist and BSD 3-Clause License.
-  * `edu_sbc.pretty/` — Local footprint library (including `SW_Slide_Power_SPDT.kicad_mod`).
+  * `kilby-core-z-v1-0.pretty/` — Local footprint library (including `SW_Slide_Power_SPDT.kicad_mod`).
 * **Clean-Slate KiCad 10 Implementation Files *(generated via MCP)*:**
-  * `edu_sbc.kicad_pro`, `edu_sbc.kicad_prl`, `sym-lib-table`, `fp-lib-table` — KiCad 10 project, local settings, and symbol/footprint library tables.
-  * `edu_sbc.kicad_sch` and `01_*.kicad_sch` – `07_*.kicad_sch` — Hierarchical schematic sheets (including `07_Expansion_Bus.kicad_sch`).
-  * `edu_sbc.kicad_pcb`, `edu_sbc-drc.rpt`, `BOM.csv` — 2-layer Eurocard PCB layout, DRC report, and exported BOM.
+  * `kilby-core-z-v1-0.kicad_pro`, `kilby-core-z-v1-0.kicad_prl`, `sym-lib-table`, `fp-lib-table` — KiCad 10 project, local settings, and symbol/footprint library tables.
+  * `kilby-core-z-v1-0.kicad_sch` and `01_*.kicad_sch` – `07_*.kicad_sch` — Hierarchical schematic sheets (including `07_Expansion_Bus.kicad_sch`).
+  * `kilby-core-z-v1-0.kicad_pcb`, `kilby-core-z-v1-0-drc.rpt`, `BOM.csv` — 2-layer Eurocard PCB layout, DRC report, and exported BOM.
 
 ## Prerequisites, Toolchain & Workflow
 
 * **Toolchain:** **Antigravity** + **KiCad 10 (10.0.8)** (via `mixelpixx` KiCad 10 MCP) + **Freerouting 2.6.0** (via Freerouting MCP) on Debian Linux 13 (amd64).
 * **Clean-Slate MCP Workflow:**
-  1. Open the interactive [EduSBC Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app) to explore the PCB layout zones, 74HCT273 latch & I/O decode simulator, 50-pin expansion connector pinout, and 9-lab student guide.
+  1. Open the interactive [Kilby Computer System Workbench](https://ais-pre-qody4clauubyaptepguhe3-443934758107.us-east1.run.app) to explore the PCB layout zones, 74HCT273 latch & I/O decode simulator, 50-pin expansion connector pinout, and 9-lab student guide.
   2. Review [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) and [`COMPONENTS.md`](COMPONENTS.md) for architecture constraints, 2.54 mm grid/spatial rules, and verified KiCad 10 library identifiers.
-  3. Generate the hierarchical KiCad 10 schematic (`edu_sbc.kicad_sch` + `01_`–`07_`) from [`COMPONENTS.md`](COMPONENTS.md) and [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) via `mixelpixx` KiCad 10 MCP, then run automated spatial checks and KiCad 10 ERC (`run_erc`) until zero errors/warnings remain.
+  3. Generate the hierarchical KiCad 10 schematic (`kilby-core-z-v1-0.kicad_sch` + `01_`–`07_`) from [`COMPONENTS.md`](COMPONENTS.md) and [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) via `mixelpixx` KiCad 10 MCP, then run automated spatial checks and KiCad 10 ERC (`run_erc`) until zero errors/warnings remain.
   4. Sync to PCB, place components, export Specctra DSN, autoroute via **Freerouting 2.6.0 MCP**, import SES, add `GND` copper pours, and run KiCad 10 DRC.
-  5. Keep all project files and datasheets stored locally in `/home/lynchaj/Documents/edu_sbc`.
+  5. Keep all project files and datasheets stored locally in `/home/lynchaj/Projects/kilby`.
 
 ## License
 

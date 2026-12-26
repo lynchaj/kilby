@@ -1,7 +1,7 @@
-### edu_sbc To Do List
+### kilby-core-z-v1-0 To Do List
 - [x] Economize on token usage whenever possible and suggest improvements to increase token use efficiency. *(Use compact tabular specs and direct KiCad S-expression batch updates rather than verbose prose.)*
 - [x] Update DESIGN_DECISIONS and COMPONENTS with any changes from TO_DO list actions.
-- [x] Update DESIGN_DECISIONS with Project GitHub Repository: https://github.com/lynchaj/edu_sbc
+- [x] Update DESIGN_DECISIONS with Project GitHub Repository: https://github.com/lynchaj/kilby
 - [x] Start Google AI Studio project and upload file set.
 - [x] Download datasheet for 50-pin horizontal box header `61205021721` (`732-5414-ND`, substituting for `61205020621`) and place in `Datasheets/` directory. *(`61205021721.pdf`, `TI_SN74HCT273.pdf`, `TI_SN74HCT32.pdf`, `Kingbright_WP7104ID_Red_LED.pdf`, and `onsemi_2N3904.pdf` are all present in `Datasheets/`.)*
 - [x] Add additional labs for configuration latch (Lab 7), expansion connector (Lab 8), and external Z80 bus arbitration (Lab 9).
@@ -22,10 +22,11 @@
 - [x] Add 3.0 mm red status LED (`D7`) with `1.0 kΩ` current-limiting resistor (`R7`) to `+5V` connected to `U10` `~{UART_OUT1}` (Pin 34).
 - [x] Add 3.0 mm red HALT status LED (`D8`) with `1.0 kΩ` current-limiting resistor (`R8`) to `+5V` connected to Z80 CPU `U4` `~{HALT}` (Pin 18).
 - [x] Update DESIGN_DECISIONS with revised expansion bus pinout, design rationale, and reverse-install analysis.
-- [ ] Update inverter on UART_INT to single transistor open-collector instead of 74HCT14 TTL inverter.
+- [x] Update inverter on UART_INT to single transistor open-collector instead of 74HCT14 TTL inverter.
+- [x] Update SW1 to custom E-Switch 500SSP1S1M2QEA
 
 ## PCB layout
-- [x] Use built-in KiCAD footprints whenever possible and request clarification for exceptions such as input power switch (`SW1` = `edu_sbc:SW_Slide_Power_SPDT`).
+- [x] Use built-in KiCAD footprints whenever possible and request clarification for exceptions such as input power switch (`SW1` = `kilby-core-z-v1-0:SW_Slide_Power_SPDT`).
 - [x] Require PCB layout footprint pins to align to the 2.54 mm / 1.27 mm metric grid (exact coordinates unlocked until KiCad placement/routing).
 - [x] PCB layout outline centered in the drawing at `X=200.0 mm, Y=150.0 mm` clear of the lower-right data box and sheet boundaries.
 - [x] Document non-overlapping zone spacing and board-relative edge overhangs (`0–160.0 mm` × `0–100.0 mm`): `J5` hood & external pins extend past `Y=100.0 mm` bottom edge, and `J4`/`J2`/`J3` hoods & external pins extend past `X=160.0 mm` right edge.
@@ -35,4 +36,4 @@
 
 ## Other
 - [x] Verify the KiCAD symbols match the downloaded datasheets. *(Verified all BOM symbols against KiCad 9 `/usr/share/kicad/symbols/` and updated `U2`, `U3`, `X1/X2`, `U8`, `U10`, `J3` in `COMPONENTS.md`.)*
-- [x] Verify the KiCAD footprints match the downloaded datasheets. *(Verified all BOM footprints against KiCad 9 `/usr/share/kicad/footprints/` + `edu_sbc.pretty/` and updated `J3` and `TP1–TP13` in `COMPONENTS.md`.)*
+- [x] Verify the KiCAD footprints match the downloaded datasheets. *(Verified all BOM footprints against KiCad 9 `/usr/share/kicad/footprints/` + `kilby-core-z-v1-0.pretty/` and updated `J3` and `TP1–TP13` in `COMPONENTS.md`.)*

@@ -1,29 +1,29 @@
-# Educational Single Board Computer (EduSBC) — Project Decisions & Specifications Record
+# Kilby Computer System — Project Decisions & Specifications Record
 
 > **Overview & Quick Specs:** See [`README.md`](README.md) for project background, hardware summary, and repository layout.  
 > **Revision:** 1.8  
 > **Last Updated:** 2026-12-14  
 > **License:** BSD 3-Clause License (`Copyright (c) 2026, lynchaj`) — see [`LICENSE`](LICENSE)  
-> **Repository:** https://github.com/lynchaj/edu_sbc  
+> **Repository:** https://github.com/lynchaj/kilby  
 > **Target CAD Tool:** KiCad 10 (10.0.8) on Debian Linux 13 (amd64)  
 > **Autorouter:** Freerouting 2.6.0 (Specctra DSN / SES workflow)  
 > **PCB Fabricator:** JLCPCB Standard 2-Layer Process  
 > **Measurement System:** **Strictly Metric (SI: mm / µm)**  
-> **Workspace Directory:** `/home/lynchaj/Documents/edu_sbc`
+> **Workspace Directory:** `/home/lynchaj/Projects/kilby`
 
 ---
 
 ## 1. Project Constraints & Governance Policies
 - **Open-Source License:** Released under the **BSD 3-Clause License** (`Copyright (c) 2026, lynchaj`; see `LICENSE`).
 - **Measurement Standard:** **100% Metric (SI)**. All PCB dimensions, trace widths, clearances, component pitches, drill sizes, keep-outs, and grid coordinates are strictly specified in millimeters (mm) or micrometers (µm).
-- **File & Data Retention Policy:** All project files, schematics, PCB layouts, libraries, documentation, and downloaded datasheets must strictly reside locally on the user's PC in `/home/lynchaj/Documents/edu_sbc`.
+- **File & Data Retention Policy:** All project files, schematics, PCB layouts, libraries, documentation, and downloaded datasheets must strictly reside locally on the user's PC in `/home/lynchaj/Projects/kilby`.
 
 ---
 
 ## 2. System Architecture & Hardware Specifications
 
 ### 2.0 Hierarchical Schematic Organization (7 Sheets)
-The clean-slate KiCad 10 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **7 subsystem sheets** (`01_` through `07_`) plus top-level M3 mounting holes (`H1`–`H4`):
+The clean-slate KiCad 10 schematic (`kilby-core-z-v1-0.kicad_sch`, Root UUID `00000000-0000-0000-0000-000065000001`, A3) organizes the design into **7 subsystem sheets** (`01_` through `07_`) plus top-level M3 mounting holes (`H1`–`H4`):
 
 | Sheet Name | Schematic File | UUID | Subsystem Scope |
 | :--- | :--- | :--- | :--- |
@@ -100,7 +100,7 @@ The clean-slate KiCad 10 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-000
 
 ### 2.5 Serial Communications & Hardware Handshaking (`05_Serial_UART.kicad_sch`)
 - **IC:** 16C550 / 16550 UART with 16-Byte FIFO (`U10`: `TL16C550CN`, 40-pin DIP, socketed, 2.54 mm pitch, 15.24 mm row spacing).
-- **Interrupt Output Inversion:** Active-high `INTR` (Pin 30) is inverted via `U3` (`74HCT14`) to generate active-low `/UART_INT`, routed to Pin 1 of `JP4` (`JP_INT`).
+- **Interrupt Output Inversion:** Active-high `INTR` (Pin 30) is inverted via a **single-transistor open-collector inverter** to generate active-low `/UART_INT`, routed to Pin 1 of `JP4` (`JP_INT`) so external `J5` expansion devices can safely wire-OR `/INT`.
 - **I/O Port Address Allocation:**
   - Base address: `$00 – $07` (8 registers), occupying `U6 Y0`, qualified through `U13` with `U12 Q3`.
   - Unused chip selects (`CS0`, `CS1`) tied HIGH to `+5V`; `/CS2` driven by qualified `/SIO_CS`.
@@ -129,7 +129,7 @@ The clean-slate KiCad 10 schematic (`edu_sbc.kicad_sch`, Root UUID `00000000-000
   - Onboard Core (Z80, 82C55, 16C550, ROM, SRAM, 74HCT glue including `U12`–`U14`, dual oscillators, LEDs `D3`/`D7`/`D8`): **~150 mA** max.
   - External GPIO + Expansion `+5V` Current Allocation: **250 mA** max.
   - **Total 5V System Current:** **~400 mA (0.4 A – 0.5 A peak)**.
-- **Power Switch (`SW1`):** SPDT Power Slide Switch rated **4A @ 28VDC** (`C&K V80212S205QE`), custom footprint `edu_sbc:SW_Slide_Power_SPDT` (4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads, external `ON`/`OFF` legends).
+- **Power Switch (`SW1`):** SPDT Power Slide Switch rated **5A @ 28VDC** (`E-Switch 500SSP1S1M2QEA`), custom footprint `kilby-core-z-v1-0:SW_Slide_Power_SPDT` (4.70 mm terminal pitch, 1.85 mm drills, 2.80 mm pads, external `ON`/`OFF` legends).
 - **Input Source & Protection:**
   - **Wall Adapter:** **Qualtek `QAWA-24-12-US01`** (12.0 VDC @ 2.0 A, 5.5 × 2.1 mm center-positive barrel plug; supports 9.0–15.0 VDC).
   - **Input Jack (`J1`):** Horizontal 5.5 × 2.1 mm barrel jack (`CUI PJ-102AH`) in the **top-left PCB corner**.
@@ -202,7 +202,7 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
 
 #### 2.10.3 Detailed 50-Pin `J5` Pinout & Mirror Mapping
 
-| Pin (`P`) | Signal | Dir (EduSBC / Card) | Group | Mirror Pin (`51-P`) | Mirror Signal | Reversed Contact Result |
+| Pin (`P`) | Signal | Dir (kilby / Card) | Group | Mirror Pin (`51-P`) | Mirror Signal | Reversed Contact Result |
 | :---: | :--- | :---: | :--- | :---: | :--- | :--- |
 | 1 | `A0` | OUT / IN | Address | 50 | `A15` | Out ↔ High-Z In (Safe) |
 | 2 | `A1` | OUT / IN | Address | 49 | `A14` | Out ↔ High-Z In (Safe) |
@@ -255,6 +255,17 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
 | 49 | `A14` | OUT / IN | Address | 2 | `A1` | Out ↔ High-Z In (Safe) |
 | 50 | `A15` | OUT / IN | Address | 1 | `A0` | Out ↔ High-Z In (Safe) |
 
+#### 2.10.4 Shared / Wire-OR Bus Signals (External Board Design Rules)
+Expansion boards connecting to `J5` **must** treat the following active-low shared control lines as **open-collector / open-drain only** (never drive them with totem-pole / push-pull outputs) so multiple devices can share the bus without driver contention:
+
+| Signal | `J5` Pin | Onboard Pull-Up | Onboard Driver | External Card Requirement |
+| :--- | :---: | :--- | :--- | :--- |
+| `~{INT}` | 20 | `10 kΩ` (`RN1`) | Open-collector NPN (`Q2` `2N3904`) | **Open-collector / open-drain only** (wire-OR) |
+| `~{BUSREQ}` | 30 | `1.0 kΩ` (`R6`) | Open-collector NPN (`Q1` `2N3904`) | **Open-collector / open-drain only** (wire-OR) |
+| `~{RESET}` | 32 | Internal `~5 kΩ` (`U2`) | Open-drain (`U2` `DS1813-5+`), `SW2`, `D6` (`1N5819`) | **Input or open-drain only** (never drive HIGH) |
+| `~{WAIT}` | 21 | `10 kΩ` (`RN1`) | None (pull-up only) | **Open-collector / open-drain only** (wire-OR) |
+| `~{NMI}` | 31 | `10 kΩ` (`RN1`) | None (pull-up only) | **Open-collector / open-drain only** (wire-OR) |
+
 ### 2.11 External Z80 CPU Bus Arbitration & Interlock (`BUS_Z80.md`)
 - **Purpose:** Allows an external Z80 CPU on the `J5` expansion bus to share the common address/data/control bus with the onboard Z80 CPU (`U4`) using `~{BUSREQ}`/`~{BUSACK}` interlock logic under `U12` configuration latch control, guaranteeing that **only one CPU is active at any time** with zero bus contention.
 - **`RN1` & Open-Collector `~{BUSREQ}` Driver (`Q1`):**
@@ -267,7 +278,7 @@ On a 2×25 odd/even header, rotating an unkeyed ribbon cable or expansion board 
 - **Interlock & `EXT_BUS_GRANT` Generation (`U3` + `U14D`):**
   - Invert `BUSREQ_EXT` (`U12 Q4`) through a spare `U3` (`74HCT14`) inverter to form `~{BUSREQ_EXT}`.
   - OR `~{BUSREQ_EXT}` with SBC `~{BUSACK}` inside `U14D` (`74HCT32`), then invert the `U14D` output through a second spare `U3` inverter to produce **`EXT_BUS_GRANT` = `BUSREQ_EXT AND NOT(~{BUSACK})`** on `J5` Pin 24 (active-HIGH grant / connected to the external Z80 CPU's local `~{BUSREQ}` pin).
-  - *(4 of 6 inverters in `U3` are now used: `RESET_HIGH`, `~{UART_INT}`, `~{BUSREQ_EXT}`, `EXT_BUS_GRANT`; remaining 2 spare `U3` inverter inputs are tied to `GND`.)*
+  - *(3 of 6 inverters in `U3` are now used: `RESET_HIGH`, `~{BUSREQ_EXT}`, `EXT_BUS_GRANT`; remaining 3 spare `U3` inverter inputs are tied to `GND`.)*
 - **Operational Handover Sequence:**
   1. **System Reset (`~{RESET}` = LOW):** `U12` clears `BUSREQ_EXT = 0` (LOW). `Q1` is OFF so SBC `~{BUSREQ}` is HIGH (SBC Z80 active), and `EXT_BUS_GRANT` is LOW so the external Z80 CPU is held in High-Z (`~{BUSREQ} = 0`).
   2. **SBC $\to$ External Z80 (`OUT ($0C), A` with `D4 = 1`):** `BUSREQ_EXT` goes HIGH, turning `Q1` ON and pulling SBC `~{BUSREQ}` LOW. Once the SBC Z80 finishes its current machine cycle, it tri-states its buses and asserts `~{BUSACK}` LOW, causing `EXT_BUS_GRANT` to go HIGH and enabling the external Z80 CPU.
@@ -316,7 +327,7 @@ To prevent symbol overlaps, text collisions, off-grid pin misalignment, and shee
    - **Title-Block Exclusion Zone:** Reserve at least **120 mm × 45 mm** in the bottom-right corner where **zero** components, labels, or wires may be placed. Snapped inward to the 2.54 mm grid, the exclusion zone is **`X >= 299.72 mm` AND `Y >= 251.46 mm`** (`(299.72, 251.46)` to `(420.00, 297.00)` mm, providing 120.28 mm × 45.54 mm clearance).
 
 3. **Hierarchical Sheet Partitioning:**
-   - Partition the design across the **7 hierarchical sub-sheets** defined in Section 2.0 (`01_Power_Clock` through `07_Expansion_Bus`) plus the top-level sheet (`edu_sbc.kicad_sch` with hierarchical sheet blocks and `H1`–`H4` mounting holes), rather than crowding the SBC onto a single dense sheet.
+   - Partition the design across the **7 hierarchical sub-sheets** defined in Section 2.0 (`01_Power_Clock` through `07_Expansion_Bus`) plus the top-level sheet (`kilby-core-z-v1-0.kicad_sch` with hierarchical sheet blocks and `H1`–`H4` mounting holes), rather than crowding the SBC onto a single dense sheet.
    - Cap component density per sub-sheet so every functional block retains generous whitespace for labels, decoupling capacitors, and test points.
 
 4. **Zone-Based Bounding Boxes & Minimum Clearance:**
@@ -377,11 +388,11 @@ To prevent symbol overlaps, text collisions, off-grid pin misalignment, and shee
 - **Standardized Toolchain Architecture:**
   - **IDE / Agent Environment:** **Antigravity**
   - **EDA Suite:** **KiCad 10 (10.0.8)** on Debian Linux 13 (amd64, Flatpak) configured exclusively with Metric (mm) settings, driven via **KiCad 10 MCP (`mixelpixx`)**.
-  - **Autorouter:** **Freerouting 2.6.0** driven via **Freerouting MCP** (`edu_sbc.dsn` $\to$ `edu_sbc.ses` $\to$ KiCad import + `GND` pours + DRC).
+  - **Autorouter:** **Freerouting 2.6.0** driven via **Freerouting MCP** (`kilby-core-z-v1-0.dsn` $\to$ `kilby-core-z-v1-0.ses` $\to$ KiCad import + `GND` pours + DRC).
   - **Why MCP-Native Generation:** Generating schematics and PCBs directly through `mixelpixx` KiCad 10 MCP enforces the 2.54 mm grid, non-overlapping bounding boxes, A3 margins, and verified KiCad 10 library identifiers programmatically on the first pass, followed by automated spatial/ERC verification (`run_erc`) before PCB layout.
 - **Symbol & Footprint Library Policy:**
   - **100% Built-in KiCad 10 Symbols:** Every active IC (including `U4` `CPU:Z84C00xxP`, `U12` `74xx:74LS273`, `U13`/`U14` `74xx:74LS32`), connector (`J1`–`J5`), passive, power symbol (`power:+5V`, `power:GND`), and test point uses verified built-in KiCad 10 symbols.
-  - **Documented Custom Footprint Exception (`SW1`):** `SW1` uses local footprint `edu_sbc:SW_Slide_Power_SPDT` (in `edu_sbc.pretty/`) for 4.70 mm terminal pitch, 1.30 mm drills, 2.40 mm pads, and external `ON`/`OFF` silkscreen legends.
+  - **Documented Custom Footprint Exception (`SW1`):** `SW1` uses local footprint `kilby-core-z-v1-0:SW_Slide_Power_SPDT` (in `kilby-core-z-v1-0.pretty/`) for 4.70 mm terminal pitch, 1.85 mm drills, 2.80 mm pads, and external `ON`/`OFF` silkscreen legends.
 
 ### 5.2 JLCPCB Manufacturing Parameters (Metric)
 - **Board Type:** Standard 2-Layer Rigid PCB, **160.000 mm × 100.000 mm**, FR-4 (TG130–140), **1.600 mm** thickness, **35 µm (1 oz)** copper, **Green** soldermask, **White** silkscreen (`F.Silkscreen` & `B.Silkscreen`), HASL finish.
@@ -402,9 +413,9 @@ To prevent symbol overlaps, text collisions, off-grid pin misalignment, and shee
 ---
 
 ## 7. Session Change Log
-- **2026-11-19 (Session 1):** Initialized EduSBC specification, Z80/82C55/16C550/ROM/SRAM architecture, metric Net Classes, `SW1` custom footprint, DTECH `DT-9008` & Qualtek `QAWA-24-12-US01` ecosystem, "Installed Readability" rules, and initial 6-lab BOM/schematic structure.
+- **2026-11-19 (Session 1):** Initialized Kilby Computer System specification, Z80/82C55/16C550/ROM/SRAM architecture, metric Net Classes, `SW1` custom footprint, DTECH `DT-9008` & Qualtek `QAWA-24-12-US01` ecosystem, "Installed Readability" rules, and initial 6-lab BOM/schematic structure.
 - **2026-11-21:** Confirmed Debian Linux 13 (amd64) host, added DTECH `DT-5002A` USB-to-RS232 cable, and cleared all schematic ERC errors/warnings.
-- **2026-11-22:** Added `06_Parallel_IO.kicad_sch` (`U9`, `J2`, `JP3`), normalized KiCad 9 schematic/PCB S-expressions, and cleaned `edu_sbc.kicad_pcb` syntax errors.
+- **2026-11-22:** Added `06_Parallel_IO.kicad_sch` (`U9`, `J2`, `JP3`), normalized KiCad 9 schematic/PCB S-expressions, and cleaned `kilby-core-z-v1-0.kicad_pcb` syntax errors.
 - **2026-11-26 (TO_DO Integration & Specification Review):**
   - Added `07_Expansion_Bus.kicad_sch` and 50-pin odd/even horizontal hooded expansion connector `J5` with reversible outer `+5V`/`GND` pins (`1, 2, 49, 50`) and Pin 29 assigned to `/UART_OUT2`.
   - Added `U12` (`SN74HCT273N`) 8-bit configuration latch (`$10–$17`) and `U13` (`SN74HCT32N`) chip-select qualifier (`/ROM_CS`, `/RAM_CS`, `/PIO_CS`, `/SIO_CS`), clocked via unused `U5B` (`74HCT139`) + spare inverter in `U3` (`74HCT14`) with zero extra ICs.
@@ -442,15 +453,15 @@ To prevent symbol overlaps, text collisions, off-grid pin misalignment, and shee
 
 ### 2.12 Schematic Layout, Linting & KiCad 9 Compatibility Technique
 - **KiCad 9 Format Enforcement:** All `.kicad_sch` files are maintained at `(version 20250114)` and `(generator_version "9.0")` for full compatibility with KiCad 9.0.2 (`kicad-cli`).
-- **Grid & Field Placement:** Components are snapped to the 1.27 mm schematic grid and verified with `lint_offgrid`, `lint_schematic_cosmetic`, and `suggest_schematic_declutter`. Reference and Value fields are auto-placed (`autoplace_schematic_fields`) across all 8 sheets (`edu_sbc.kicad_sch` and `01_`–`07_`) to prevent text/symbol collisions.
+- **Grid & Field Placement:** Components are snapped to the 1.27 mm schematic grid and verified with `lint_offgrid`, `lint_schematic_cosmetic`, and `suggest_schematic_declutter`. Reference and Value fields are auto-placed (`autoplace_schematic_fields`) across all 8 sheets (`kilby-core-z-v1-0.kicad_sch` and `01_`–`07_`) to prevent text/symbol collisions.
 - **Visual & ERC Verification:** Rendered SVGs are exported via `kicad-cli sch export svg` and checked alongside `kicad-cli sch erc`.
 
 
 ---
 
 ## 8. Lessons Learned (KiCad 10 & Freerouting 2.6.0)
-- **KiCad 10 Symbol Library Changes:** KiCad 10 removed `Z80CPU` from the built-in `CPU` library. Extracting `Z80CPU` into a project-local `edu_sbc.kicad_sym` registered in `sym-lib-table` (`edu_sbc:Z80CPU`) resolves `lib_symbol_issues` cleanly without external dependencies.
+- **KiCad 10 Symbol Library Changes:** KiCad 10 removed `Z80CPU` from the built-in `CPU` library. Extracting `Z80CPU` into a project-local `kilby-core-z-v1-0.kicad_sym` registered in `sym-lib-table` (`kilby-core-z-v1-0:Z80CPU`) resolves `lib_symbol_issues` cleanly without external dependencies.
 - **Flatpak `kicad-cli` Path Isolation:** When running `kicad-cli` via Flatpak, `/tmp` inside the sandbox is isolated from the host `/tmp`. Always write ERC reports, SVGs, and PDFs into the project workspace (e.g., `exports/`).
-- **Title Block & Border Clearance:** Automated or scripted schematic generation can inadvertently place bottom-right logic gates (e.g., `U14B`/`U14D` on `03_Address_Decode`) inside the A4 title block or push sheet boxes (`04_Memory` on `edu_sbc.kicad_sch`) past the right border. Always run an SVG/PDF visual audit loop after generation.
+- **Title Block & Border Clearance:** Automated or scripted schematic generation can inadvertently place bottom-right logic gates (e.g., `U14B`/`U14D` on `03_Address_Decode`) inside the A4 title block or push sheet boxes (`04_Memory` on `kilby-core-z-v1-0.kicad_sch`) past the right border. Always run an SVG/PDF visual audit loop after generation.
 - **Test Point & Multi-Unit Gate Spacing:** Test points (`TP1`–`TP13`) and multi-unit logic gates (`U3A`–`U3F`, `U13`, `U14`) require explicit `Reference`/`Value` property offsets and generous spacing on a 1.27 mm (50 mil) grid to avoid overlapping net labels and symbol bodies.
 - **Freerouting 2.6.0 & `mixelpixx` KiCad MCP:** Both the standalone Freerouting 2.6.0 MCP server and `mixelpixx` KiCad MCP (`check_freerouting` with Temurin Java 25 JRE at `/opt/temurin-25-jre/bin/java`) are verified ready for `.dsn` $\to$ `.ses` autorouting.
